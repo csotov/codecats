@@ -23,7 +23,7 @@ const _blue = Color(0xFF4FB3E8);
 const _bg = Color(0xFF0B1622);
 const _card = Color(0xFF13273A);
 
-/// "Examen Departamental" event: everything about the OBI exam format
+/// "Olimpiada Nacional" event: everything about the OBI exam format
 /// (CMS tutorials, grader school, warm-up, official problems, past exams).
 class DepartamentalScreen extends StatefulWidget {
   const DepartamentalScreen({super.key});
@@ -34,7 +34,7 @@ class DepartamentalScreen extends StatefulWidget {
 
 class _DepartamentalScreenState extends State<DepartamentalScreen> {
   /// Opened sections stay open while the game runs, even after leaving.
-  static final _expanded = <String>{'Fase Departamental'};
+  static final _expanded = <String>{'Fase Nacional'};
   final _scroll = ScrollController();
 
   @override
@@ -72,8 +72,8 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
           actions: const [MusicButton()],
           backgroundColor: const Color(0xFF222222),
           title: Text(
-              l.pick('📝 Evento: Examen Departamental',
-                  '📝 Event: Departmental exam'),
+              l.pick('📝 Evento: Olimpiada Nacional (marzo)',
+                  '📝 Event: National Olympiad (March)'),
               style:
                   const TextStyle(fontWeight: FontWeight.w900, color: _blue)),
         ),
@@ -85,8 +85,8 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
             children: [
               ProfessorSays(
                 text: l.pick(
-                    'Esto es entrenamiento para el examen Departamental de la OBI. El examen se hace en una página llamada CMS: bajás el zip del problema, escribís tu función en tu compu, la probás con el grader y subís tu archivo. Primero el tutorial dentro del juego, después el mismo con tu compu.',
-                    'This is training for the OBI Departmental exam. The exam runs on a site called CMS: download the task zip, write your function on your computer, test it with the grader and upload your file. First the in-game tutorial, then the same one on your computer.'),
+                    'Esto es entrenamiento para la Olimpiada Nacional de la OBI, en marzo. El examen se hace en una página llamada CMS: bajás el zip del problema, escribís tu función en tu compu, la probás con el grader y subís tu archivo. Primero el tutorial dentro del juego, después el mismo con tu compu.',
+                    'This is training for the OBI National round, in March. The exam runs on a site called CMS: download the task zip, write your function on your computer, test it with the grader and upload your file. First the in-game tutorial, then the same one on your computer.'),
               ),
               ..._inProgress(context, l),
               _head('🟢 Fácil · Escuela del grader'),

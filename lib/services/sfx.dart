@@ -157,7 +157,7 @@ class Sfx {
   /// Contest/exam loop: Em–C–G–D at 108 bpm, steady focus.
   static Future<void> focus() => _play(_Track.focus);
 
-  /// Exam training (Departamental event): calm, jazzy study loop.
+  /// Exam training (Olimpiada Nacional event): calm, jazzy study loop.
   static Future<void> exam() => _play(_Track.exam);
 
   static Future<void> _play(_Track t) async {
