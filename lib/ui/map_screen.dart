@@ -874,8 +874,9 @@ class _MapScreenState extends State<MapScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Tooltip(
-        message: l.pick('Entrenamiento para el examen Departamental de la OBI',
-            'Training for the OBI Departmental exam'),
+        message: l.pick(
+            'Entrenamiento para la Olimpiada Nacional de la OBI, en marzo',
+            'Training for the OBI National round, in March'),
         child: Material(
           borderRadius: BorderRadius.circular(16),
           color: const Color(0xFF13273A),
@@ -897,8 +898,8 @@ class _MapScreenState extends State<MapScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                            l.pick('Evento: Examen Departamental',
-                                'Event: Departmental exam'),
+                            l.pick('Evento: Olimpiada Nacional (marzo)',
+                                'Event: National Olympiad (March)'),
                             style: const TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 16,

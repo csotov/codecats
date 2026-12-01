@@ -103,7 +103,7 @@ class _HalloweenScreenState extends State<HalloweenScreen> {
                   const SizedBox(height: 14),
                   ProfessorSays(
                     text: l.pick(
-                        '¡Muajaja! Hoy me pongo el sombrero de bruja. Resolvé estos hechizos de C++ para ganar gatos de Halloween que después desaparecen. ¡No te los pierdas! El entrenamiento de la OBI ahora está en el evento Examen Departamental.',
+                        '¡Muajaja! Hoy me pongo el sombrero de bruja. Resolvé estos hechizos de C++ para ganar gatos de Halloween que después desaparecen. ¡No te los pierdas! El entrenamiento de la OBI ahora está en el evento Olimpiada Nacional.',
                         'Mwahaha! Today I wear my witch hat. Solve these 5 C++ '
                             'spells to win Halloween cats that disappear later. '
                             'Do not miss them!'),
