@@ -47,7 +47,7 @@ import '../data/complexity.dart';
 import '../data/profe_talks.dart';
 import '../data/challenges.dart';
 import 'golden_card.dart';
-import '../data/halloween.dart';
+import '../data/christmas.dart';
 import '../data/grader_specs.dart';
 import 'gemini_tutor.dart';
 import 'professor.dart';
@@ -514,7 +514,7 @@ class _LevelScreenState extends State<LevelScreen>
     // Clips this level may show: welcome, fail, victory, encouragement,
     // plus the next unseen cats. Fetched now so they play without lag.
     MemeBurst.warm(
-      kCats
+      Progress.instance.collectionCats
           .where(
             (c) =>
                 kCommonPool.contains(c.id) ||
@@ -529,13 +529,10 @@ class _LevelScreenState extends State<LevelScreen>
           )
           .take(14),
     );
-    final isEvent = Halloween.isEventLevel(widget.level.id);
-    if (widget.level.boss) {
-      Sfx.boss(isEvent
-          ? 'hw'
-          : RegExp(r'^(w\d+)l').firstMatch(widget.level.id)?.group(1) ?? '');
-    } else if (isEvent) {
-      Sfx.spooky();
+    if (isChristmasLevel(widget.level.id)) {
+      Sfx.cozy();
+    } else if (widget.level.boss) {
+      Sfx.boss(RegExp(r'^(w\d+)l').firstMatch(widget.level.id)?.group(1) ?? '');
     } else {
       final w = worldOf(widget.level);
       // Normal worlds keep the classic battle loop; only the special
@@ -770,8 +767,7 @@ class _LevelScreenState extends State<LevelScreen>
     _openLevels--;
     if (_openLevels <= 0) {
       _openLevels = 0;
-      // Back to the event screen keeps the spooky music.
-      Halloween.isEventLevel(widget.level.id) ? Sfx.spooky() : Sfx.menu();
+      isChristmasLevel(widget.level.id) ? Sfx.cozy() : Sfx.menu();
     }
     super.dispose();
   }
@@ -1139,7 +1135,8 @@ class _LevelScreenState extends State<LevelScreen>
     // One golden card per day: a replayed Fight inside the same bonus
     // visit (bonusLevelId is null once today's card was paid) earns none.
     final golden = bonusEligible
-        ? Progress.instance.awardGoldenCard([for (final c in kCats) c.id])
+        ? Progress.instance.awardGoldenCard(
+            [for (final c in Progress.instance.collectionCats) c.id])
         : null;
     if (golden != null) {
       Cloud.instance.log(
@@ -1645,8 +1642,8 @@ class _LevelScreenState extends State<LevelScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        Halloween.isEventLevel(lv.id)
-                            ? '🎃 Halloween · ${lv.boss ? l.t('boss') : '${l.t('level')} ${kHalloweenLevels.indexWhere((e) => e.id == lv.id) + 1}'}'
+                        isChristmasLevel(lv.id)
+                            ? '🎄 ${l.pick('Navidad', 'Christmas')} · ${lv.boss ? l.t('boss') : '${l.t('level')} ${kChristmasLevels.indexWhere((e) => e.id == lv.id) + 1}'}'
                             : '${l.t('world')} ${w == null ? '' : kWorlds.indexOf(w) + 1}'
                                 ' · ${lv.boss ? l.t('boss') : '${l.t('level')} ${levelIndexInWorld(lv) + 1}'}',
                         style: TextStyle(

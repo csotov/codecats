@@ -114,10 +114,12 @@ class ObiSimScreen extends StatefulWidget {
   const ObiSimScreen(
       {super.key,
       required this.task,
+      this.focusSubtask,
       this.tutorial = false,
       this.pc = false,
       this.demo = false});
   final ObiTask task;
+  final int? focusSubtask;
 
   /// Guided first run: highlights one control at a time and dims the rest.
   final bool tutorial;
@@ -1915,6 +1917,18 @@ class _ObiSimScreenState extends State<ObiSimScreen> {
       animation: p,
       builder: (context, _) => _scroll(_s1, [
         _title('${t.title} (${t.file})', 'descripción'),
+        if (widget.focusSubtask case final i?) ...[
+          _h('Tu objetivo: subtarea ${i + 1} · ${t.subtasks[i].pts} puntos'),
+          Text(t.subtasks[i].label),
+          const Text(
+              'Escribí tu función en Geany y volvé acá para probar solo esta parte. El ensayo no suma puntos. En «Enviar» podés presentar el archivo para todas las subtareas.'),
+          TextButton.icon(
+            onPressed: _busy ? null : () => _trySubtask(i),
+            icon: const Icon(Icons.play_arrow),
+            label:
+                Text(_busy ? 'Probando…' : 'Probar mi código en esta subtarea'),
+          ),
+        ],
         const Divider(),
         _h('Enunciado'),
         Center(
@@ -1923,13 +1937,13 @@ class _ObiSimScreenState extends State<ObiSimScreen> {
         const SizedBox(height: 10),
         if (inline) ...[
           if (t.official)
-            const Text('Problema oficial · OBI 2026 Etapa Clasificatoria',
-                style: TextStyle(color: _cmsMuted, fontSize: 12)),
+            Text('Problema oficial · OBI 2026 Etapa ${t.stage}',
+                style: const TextStyle(color: _cmsMuted, fontSize: 12)),
           Text(t.statement, style: const TextStyle(fontSize: 15, height: 1.4)),
           _h3('Implementación (en ${t.file}.cpp)'),
           KeyedSubtree(key: _kSig, child: _box(t.sig)),
           const Text(
-              'El grader llama a tu función una vez por caso. Tu código no lee '
+              'El grader llama a las funciones indicadas. Tu código no lee '
               'ni imprime nada: de eso se encarga el grader.'),
           _h3('Ejemplos (carpeta examples/)'),
           for (var i = 0; i < t.examples.length; i++)
@@ -2082,6 +2096,26 @@ class _ObiSimScreenState extends State<ObiSimScreen> {
           ),
       ]),
     );
+  }
+
+  Future<void> _trySubtask(int i) async {
+    setState(() => _busy = true);
+    try {
+      final result = await _judge.judgeSubtask(_code, i);
+      if (!mounted) return;
+      Cloud.instance.log('obi_subtask_trial', levelId: t.id, data: {
+        'st': i + 1,
+        'ok': result.ok,
+        'status': result.error.split('|').first,
+      });
+      _note(
+          'Ensayo · Subtarea ${i + 1}',
+          result.ok
+              ? '¡Pasaron todos los casos de práctica de esta parte! Para guardar puntos, enviá tu archivo desde «Enviar».'
+              : _explain(result));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   // ---------- Geany ----------

@@ -6,6 +6,18 @@ import 'grader_specs.dart';
 /// and 5, so hint 5 is the whole solution minus one small piece.
 /// Grader levels hold only the functions; classic ones a full program.
 const kRefSolutions = <String, String>{
+  'xmas1': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int a, b;\n    ⟦cin >> a >> b;⟧\n    ⟦cout << ⟪a + b⟫;⟧\n}',
+  'xmas2': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int p;\n    cin >> p;\n    if (⟦p <= 4⟧) ⟦cout << "⟪SI⟫";⟧\n    else cout << "NO";\n}',
+  'xmas3': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n;\n    cin >> n;\n    for (int i = 0; ⟦i < n⟧; i++) ⟦cout << "⟪TIN⟫\\n";⟧\n}',
+  'xmas4': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, total = 0;\n    cin >> n;\n    for (int i = 0; ⟦i < n⟧; i++) {\n'
+      '        int luces;\n        cin >> luces;\n        ⟦total += ⟪luces⟫;⟧\n    }\n    cout << total;\n}',
+  'xmas5': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, cuenta = 0;\n    cin >> n;\n    for (int i = 0; i < n; i++) {\n'
+      '        int peso;\n        cin >> peso;\n        if (⟦peso <= 4⟧) ⟦⟪cuenta⟫++;⟧\n    }\n    cout << cuenta;\n}',
   // World 1
   'w1l1': 'std::string saludo() {\n    return ⟦"⟪Hola⟫"⟧;\n}',
   'w1l2': 'std::string primera() {\n    return ⟦"Code"⟧;\n}\n'

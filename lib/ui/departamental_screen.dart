@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../data/juki_obi.dart';
+import '../data/departamental_steps.dart';
+import '../data/departamental_tasks.dart';
 import '../data/obi_models.dart';
 import '../data/obi_tasks.dart';
 import '../data/olympiad_tracks.dart';
@@ -11,6 +13,7 @@ import '../services/open_url.dart';
 import '../services/progress.dart';
 import '../services/sfx.dart';
 import 'departamental_talk.dart';
+import 'departamental_practice.dart';
 import 'keyboard_scroll.dart';
 import 'level_intro.dart';
 import 'obi_lesson.dart';
@@ -147,6 +150,11 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
               _head('🔴 Difícil · Clasificatoria 2026 (problemas oficiales)'),
               for (final t in kObiTasks.where((t) => t.official))
                 _taskTile(context, t),
+              _head(
+                  'Departamental 2026 · Nivel 2 (problemas oficiales por partes)'),
+              const Text(
+                  'No hace falta resolver todo hoy. Elegí un problema, probá un ejemplo a mano y después intentá una subtarea en C++.'),
+              for (final t in kDepartamentalTasks) _practiceTile(context, t),
               _head('🔴 Difícil · Exámenes pasados en el juez real (Juki)'),
               for (final phase in {for (final p in kJukiObi) p.phase})
                 _jukiPhase(phase),
@@ -164,6 +172,9 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
   List<Widget> _inProgress(BuildContext context, L l) {
     final p = Progress.instance;
     final items = <Widget>[
+      for (final t in kDepartamentalTasks)
+        if ((_stepsDone(t) > 0 || obiBest(t) > 0) && obiBest(t) < 100)
+          _practiceTile(context, t),
       for (final t in kObiTasks)
         if (obiBest(t) > 0 && obiBest(t) < 100) _taskTile(context, t),
       for (final lv in kLabLevels)
@@ -227,6 +238,20 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
           ? 'Resolver el problema oficial'
           : 'Practicar el formato con grader',
       ObiSimScreen(task: t),
+      trailing: '${obiBest(t)}/100');
+
+  int _stepsDone(ObiTask t) => kDepartamentalSteps[t.id]!
+      .indexed
+      .where((s) => _done(stepScoreKey(t.id, s.$1)))
+      .length;
+
+  Widget _practiceTile(BuildContext context, ObiTask t) => _tile(
+      context,
+      t.emoji,
+      t.title,
+      '${t.meme} · Pasos: ${_stepsDone(t)}/${kDepartamentalSteps[t.id]!.length}',
+      'Abrir la práctica por partes',
+      DepartamentalPractice(task: t),
       trailing: '${obiBest(t)}/100');
 
   Widget _labTile(BuildContext context, L l, Level lv) {

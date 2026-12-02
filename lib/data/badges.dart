@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/progress.dart';
+import 'christmas.dart';
 import 'worlds.dart';
 
 /// A collectible badge. Shop badges are famous cat photos with a
@@ -459,6 +460,15 @@ final List<CatBadge> kShopBadges = [
 ];
 
 final List<CatBadge> kGoalBadges = [
+  CatBadge(
+      id: 'xmas_workshop',
+      nameEs: 'Estrella del Taller',
+      nameEn: 'Workshop Star',
+      art: '🎄',
+      goalEs: 'Encendé las cinco luces del Taller de Navidad',
+      goalEn: 'Light all five bulbs in the Christmas Workshop',
+      earned: (p) =>
+          kChristmasLevels.every((lv) => p.levels[lv.id]?.solved == true)),
   CatBadge(
       id: 'g_early',
       nameEs: 'Madrugador',

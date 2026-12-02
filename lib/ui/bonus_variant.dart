@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'sound_panel.dart';
 
-import '../data/cats.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/cloud.dart';
@@ -165,8 +164,9 @@ class _BonusVariantScreenState extends State<BonusVariantScreen> {
     // which would hide today's bonus.
     final eligible = p.bonusLevelId == widget.level.id;
     p.recordSolve(widget.level.id, widget.level.xp, lp.stars);
-    final card =
-        eligible ? p.awardGoldenCard([for (final c in kCats) c.id]) : null;
+    final card = eligible
+        ? p.awardGoldenCard([for (final c in p.collectionCats) c.id])
+        : null;
     Cloud.instance.log(
       'bonus_done',
       levelId: widget.level.id,

@@ -6,12 +6,12 @@ import 'obi_models.dart';
 const List<ObiTask> kObiTasks = [
   ObiTask(
     id: r'''grito''',
-    emoji: r'''🎃''',
-    title: r'''El grito de la calabaza''',
+    emoji: r'''📣''',
+    title: r'''La prueba del micrófono''',
     meme: r'''return "BOO!" y listo''',
     file: r'''grito''',
     sig: r'''std::string grito();''',
-    statement: r'''La calabaza abre la puerta solo si le gritás BOO!.
+    statement: r'''El micrófono espera una palabra de prueba: BOO!.
 
 Implementá la función grito(), que no recibe nada y DEVUELVE (con return) el texto "BOO!".
 
@@ -61,15 +61,15 @@ std::string grito()
   ),
   ObiTask(
     id: r'''multiplos''',
-    emoji: r'''🦇''',
-    title: r'''Murciélagos de 3 y de 5''',
+    emoji: r'''💡''',
+    title: r'''Luces de 3 y de 5''',
     meme: r'''el loop que nunca termina''',
     file: r'''multiplos''',
     sig: r'''long long contar(long long n);''',
     statement:
-        r'''Los murciélagos cuelgan en los postes numerados 1, 2, 3, …, n. Hay un murciélago en cada poste cuyo número es múltiplo de 3 o múltiplo de 5.
+        r'''Los postes están numerados 1, 2, 3, …, n. Hay una luz en cada poste cuyo número es múltiplo de 3 o múltiplo de 5.
 
-Implementá contar(n): devuelve cuántos murciélagos hay en total.
+Implementá contar(n): devuelve cuántas luces hay en total.
 
 Ejemplo: contar(10) = 5 (postes 3, 5, 6, 9 y 10).
 
@@ -259,9 +259,9 @@ long long dias_restringidos(long long P, long long D)
   ),
   ObiTask(
     id: r'''redos''',
-    emoji: r'''👻''',
+    emoji: r'''🔢''',
     title: r'''Re2''',
-    meme: r'''el fantasma binario''',
+    meme: r'''el desafío binario''',
     file: r'''redos''',
     sig: r'''std::string diferencia(long long k);''',
     statement:

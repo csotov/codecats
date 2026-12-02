@@ -3,6 +3,7 @@ import 'olympiad_tracks.dart';
 import '../models.dart';
 import '../services/progress.dart';
 import 'coach_problems.dart';
+import 'christmas.dart';
 import 'contest_pool.dart';
 import 'halloween.dart';
 import 'world1.dart';
@@ -78,7 +79,7 @@ Level? levelById(String id) {
   for (final l in allLevels) {
     if (l.id == id) return l;
   }
-  for (final l in kHalloweenLevels) {
+  for (final l in [...kChristmasLevels, ...kHalloweenLevels]) {
     if (l.id == id) return l;
   }
   for (final l in [
@@ -116,6 +117,10 @@ Level? previousLevel(String id) {
 
 /// The level that comes right after [id] in the campaign, or null.
 Level? nextLevel(String id) {
+  if (isChristmasLevel(id)) {
+    final i = kChristmasLevels.indexWhere((l) => l.id == id) + 1;
+    return i < kChristmasLevels.length ? kChristmasLevels[i] : null;
+  }
   final ids = orderedIds;
   final i = ids.indexOf(id);
   if (i < 0 || i + 1 >= ids.length) return null;

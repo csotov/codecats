@@ -33,7 +33,7 @@ class _SplashScreenState extends State<SplashScreen>
         vsync: this, duration: const Duration(milliseconds: 1400))
       ..forward();
     // Fetch the next cat videos now, so they play without lag later.
-    final locked = kCats
+    final locked = Progress.instance.collectionCats
         .where((c) => !Progress.instance.unlockedCats.contains(c.id))
         .take(5);
     MemeBurst.warm([

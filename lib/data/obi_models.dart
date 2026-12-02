@@ -29,9 +29,10 @@ class ObiTask {
     required this.statement,
     required this.header,
     required this.grader,
-    required this.batch,
+    this.batch,
     required this.starter,
     required this.official,
+    this.stage = 'Clasificatoria',
     required this.examples,
     required this.subtasks,
   });
@@ -42,8 +43,10 @@ class ObiTask {
 
   /// A `main` that reads a case count and then calls the function once per
   /// case (same output format as [grader]); judges a whole subtask at once.
-  final String batch;
+  final String?
+      batch; // Null: run the original grader in a fresh process per case.
   final bool official;
+  final String stage;
 
   /// `[NN.in, NN.out]` of the `examples/` folder.
   final List<List<String>> examples;

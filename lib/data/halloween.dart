@@ -1,19 +1,9 @@
 import '../models.dart';
 import 'catalog.dart';
 
-/// Limited-time Halloween event: its own levels, music and cats.
+/// Archived ids remain resolvable for earned stars, cat origins and reports.
 class Halloween {
   Halloween._();
-
-  /// The event closes at the start of this day (local time).
-  static final DateTime end = DateTime(2026, 11, 22);
-
-  static bool get active => DateTime.now().isBefore(end);
-
-  static int get daysLeft {
-    final d = end.difference(DateTime.now());
-    return d.isNegative ? 0 : (d.inHours / 24).ceil();
-  }
 
   static bool isEventLevel(String id) => id.startsWith('hw');
 }
