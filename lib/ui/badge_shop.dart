@@ -12,6 +12,7 @@ import 'theme.dart';
 import 'coin.dart';
 import 'hat_celebration.dart';
 import 'meme_player.dart';
+import 'christmas_hunt.dart';
 
 /// Round badge art: a gradient medal with big text, or a cat photo with
 /// its phrase on a banner on top.
@@ -349,6 +350,7 @@ class _BadgeShopScreenState extends State<BadgeShopScreen> {
           const SizedBox(height: 10),
           for (var t = 0; t <= _hatTop(p); t++) _hatRow(t, p, l),
           if (_hatTop(p) < Progress.kHatTrade.length) _hatMystery(l),
+          const HiddenChristmasFind(ChristmasFind.hats),
         ],
       ),
     );

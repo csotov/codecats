@@ -28,6 +28,7 @@ import 'contest.dart';
 import 'dashboard.dart';
 import 'departamental_screen.dart';
 import 'christmas_screen.dart';
+import 'christmas_hunt.dart';
 import 'keyboard_scroll.dart';
 import 'level_screen.dart';
 import 'profiles.dart';
@@ -62,6 +63,25 @@ class _MapScreenState extends State<MapScreen> {
   final _scroll = ScrollController();
   Timer? _badgeTick;
   bool _badgePopup = false;
+  final _offeredCats = <(String?, String)>{};
+
+  bool _alreadyOffered(CatMeme cat) =>
+      _offeredCats.contains((Progress.instance.active?.id, cat.id));
+
+  Future<void> _offerCats(List<CatMeme> cats,
+      {String? captionEs, String? captionEn}) async {
+    if (_badgePopup || cats.isEmpty) return;
+    _badgePopup = true;
+    final profile = Progress.instance.active?.id;
+    _offeredCats.addAll(cats.map((c) => (profile, c.id)));
+    try {
+      await showCatNotices(context,
+          cats: cats, captionEs: captionEs, captionEn: captionEn);
+    } finally {
+      _badgePopup = false;
+      if (mounted) setState(() {});
+    }
+  }
 
   @override
   void initState() {
@@ -71,6 +91,7 @@ class _MapScreenState extends State<MapScreen> {
       if (_badgePopup || !mounted) return;
       if (ModalRoute.of(context)?.isCurrent != true) return;
       if (await _earlyBird()) return;
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
       if (Progress.warm &&
           !_talkQueued &&
           DepartamentalTalk.relevant &&
@@ -81,38 +102,13 @@ class _MapScreenState extends State<MapScreen> {
         await maybeRunBlitz(context);
         return;
       }
-      final coinCats = Progress.instance.checkCoinCats();
-      if (coinCats.isNotEmpty) {
-        _badgePopup = true;
-        for (final c in coinCats) {
-          if (!mounted) break;
-          await MemeBurst.show(
-            context,
-            c,
-            captionEs: '¡Gato nuevo por tus Miaudólares!',
-            captionEn: 'New cat for your Meowdollars!',
-          );
-        }
-        _badgePopup = false;
-        return;
-      }
-      // Goal cats (e.g. 50 stars) arrive on the map too, without
-      // waiting for the next win.
-      final goalCats = Progress.instance.checkCatUnlocks(milestonesOnly: true);
-      if (goalCats.isNotEmpty) {
-        _badgePopup = true;
-        final more = goalCats.length - 1;
-        await MemeBurst.show(
-          context,
-          goalCats.first,
-          captionEs: more == 0
-              ? '¡Meta cumplida! Gato nuevo en tu Gatoteca'
-              : '¡Meta cumplida! Gato nuevo y $more más en tu Gatoteca',
-          captionEn: more == 0
-              ? 'Goal reached! New cat in your Cat-dex'
-              : 'Goal reached! New cat and $more more in your Cat-dex',
-        );
-        _badgePopup = false;
+      final p = Progress.instance;
+      p.checkCoinCats();
+      p.checkCatUnlocks(milestonesOnly: true);
+      final freshCats =
+          p.pendingCatNotices.where((c) => !_alreadyOffered(c)).toList();
+      if (freshCats.isNotEmpty) {
+        await _offerCats(freshCats);
         return;
       }
       final fresh = checkGoalBadges(Progress.instance);
@@ -134,15 +130,12 @@ class _MapScreenState extends State<MapScreen> {
       Cloud.instance.log('early_bird', data: {'result': prize});
     }
     if (prize == 'cat') {
-      _badgePopup = true;
-      await MemeBurst.show(
-        context,
-        kCats.firstWhere((c) => c.id == Progress.kEarlyCat),
+      await _offerCats(
+        [kCats.firstWhere((c) => c.id == Progress.kEarlyCat)],
         captionEs:
             '🌅 ¡Llegaste temprano! Gato Madrugador, solo para madrugadores',
         captionEn: '🌅 You came early! Early Bird Cat, only for early birds',
       );
-      _badgePopup = false;
       return true;
     }
     if (prize == 'hats' || prize == 'coins' || prize == 'badge') {
@@ -434,8 +427,15 @@ class _MapScreenState extends State<MapScreen> {
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
               children: [
-                if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
                 _christmasBanner(),
+                if (progress.pendingCatNotices.any(_alreadyOffered))
+                  TextButton.icon(
+                    onPressed: () => _offerCats(progress.pendingCatNotices),
+                    icon: const Icon(Icons.pets),
+                    label: Text(
+                        l.pick('Ver gatos pendientes', 'See pending cats')),
+                  ),
+                if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
                 _departamentalBanner(),
                 RankXpBar(),
                 const SizedBox(height: 6),
@@ -459,6 +459,8 @@ class _MapScreenState extends State<MapScreen> {
                 ),
                 for (final ph in kPhases) ...[
                   _phaseHeader(ph),
+                  if (ph == kPhases.first)
+                    const HiddenChristmasFind(ChristmasFind.map),
                   for (final w in ph.worlds) _worldSection(w),
                 ],
               ],
@@ -929,11 +931,18 @@ class _MapScreenState extends State<MapScreen> {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: _openChristmas,
-            child: Container(
-              padding: const EdgeInsets.all(14),
+            child: Ink(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Colors.amber, width: 1.5),
+                image: const DecorationImage(
+                  image: AssetImage('assets/video/xmas_workshop.jpg'),
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  colorFilter:
+                      ColorFilter.mode(Color(0xbd092624), BlendMode.darken),
+                ),
               ),
               child: Row(
                 children: [
@@ -954,6 +963,11 @@ class _MapScreenState extends State<MapScreen> {
                                 'Ten C++ challenges and two bosses on the road to the Pole'),
                             style: const TextStyle(
                                 fontSize: 12, color: Colors.white70)),
+                        const SizedBox(height: 6),
+                        Text(
+                            '${l.pick('Regalos y duendes escondidos', 'Hidden gifts and elves')} · ${christmasFindCount(Progress.instance)}',
+                            style: const TextStyle(
+                                fontSize: 13, color: Color(0xffffdfa2))),
                       ],
                     ),
                   ),

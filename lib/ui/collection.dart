@@ -14,6 +14,7 @@ import '../services/sfx.dart';
 import 'keyboard_scroll.dart';
 import 'level_intro.dart';
 import 'meme_player.dart';
+import 'christmas_hunt.dart';
 import 'theme.dart';
 
 /// Why the player got [cat], e.g. "3 estrellas en el nivel 1 de La
@@ -209,6 +210,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             title: Text(l.t('collection'),
                 style: const TextStyle(fontWeight: FontWeight.w800)),
             actions: [
+              const HiddenChristmasFind(ChristmasFind.collection),
               const MusicButton(),
               Center(
                 child: Padding(

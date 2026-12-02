@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'christmas_hunt.dart';
 
 import '../data/juki_obi.dart';
 import '../data/departamental_steps.dart';
@@ -137,6 +138,7 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
                   'Aprender el formato del examen',
                   const ObiLessonScreen()),
               _head('🟡 Medio · Calentamiento con grader'),
+              const HiddenChristmasFind(ChristmasFind.olympiad),
               for (final t in kObiTasks.where((t) => !t.official))
                 _taskTile(context, t),
               _head('🟡 Medio · 🧪 Laboratorio del Profe'),

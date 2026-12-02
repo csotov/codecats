@@ -1156,6 +1156,7 @@ class _LevelScreenState extends State<LevelScreen>
     // One cat per win at most: a new Gatoteca cat replaces the sticker.
     final winCat = rewardCat && newCats.isEmpty ? _victoryCat(stars) : null;
     if (winCat != null) Progress.instance.markSeen(winCat.id);
+    var advance = false;
     await VictoryOverlay.show(
       context,
       stars: Progress.instance.of(widget.level.id).stars,
@@ -1174,10 +1175,11 @@ class _LevelScreenState extends State<LevelScreen>
           : null,
       report: report,
       complexity: Complexity.analyze(_currentCode),
-      onNext: () {
-        Navigator.pushReplacement(context, levelRoute(next!));
-      },
+      onNext: () => advance = true,
     );
+    if (!mounted) return;
+    if (!advance) await showCatNotices(context);
+    if (!mounted) return;
     if (hat && mounted) {
       await HatCelebration.show(context,
           coins: Progress.kHatCoins, total: Progress.instance.hats);
@@ -1232,20 +1234,8 @@ class _LevelScreenState extends State<LevelScreen>
       await ExpertScreen.show(context, expert);
       if (!mounted) return;
     }
-    // New cats AFTER the victory: one video, the rest are summed up
-    // so a pile of pop-ups never covers the game.
-    if (newCats.isNotEmpty && mounted) {
-      final more = newCats.length - 1;
-      await MemeBurst.show(
-        context,
-        newCats.first,
-        captionEs: more == 0
-            ? '¡Gato nuevo en tu Gatoteca!'
-            : '¡Gato nuevo! Y $more más te esperan en la Gatoteca',
-        captionEn: more == 0
-            ? 'New cat in your Cat-dex!'
-            : 'New cat! And $more more are waiting in your Cat-dex',
-      );
+    if (advance && mounted && ModalRoute.isCurrentOf(context) == true) {
+      Navigator.pushReplacement(context, levelRoute(next!));
     }
   }
 

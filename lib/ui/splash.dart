@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/cats.dart';
+import '../l10n.dart';
 import '../services/progress.dart';
 import '../services/sfx.dart';
 
 import 'map_screen.dart';
 import 'meme_player.dart';
-import 'theme.dart';
 
 /// Branded intro shown while the app finishes its first paint:
 /// logo pulses in while the next cat videos download, then the map opens
@@ -80,64 +80,78 @@ class _SplashScreenState extends State<SplashScreen>
         behavior: HitTestBehavior.opaque,
         onTap: _start,
         child: Scaffold(
-          body: Center(
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (context, _) {
-                final scale =
-                    Curves.elasticOut.transform(_c.value.clamp(0.0, 1.0));
-                final glow = _c.value;
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Transform.scale(
-                      scale: 0.4 + 0.6 * scale,
-                      child: Container(
-                        padding: const EdgeInsets.all(26),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppTheme.card,
-                          border: Border.all(color: AppTheme.accent, width: 2),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.accent.withOpacity(0.35 * glow),
-                              blurRadius: 40 * glow,
-                              spreadRadius: 4,
-                            ),
-                          ],
+          backgroundColor: const Color(0xff0c282c),
+          body: SafeArea(
+              child: Center(
+                  child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 480),
+                        child: AnimatedBuilder(
+                          animation: _c,
+                          builder: (context, _) {
+                            final t = MediaQuery.disableAnimationsOf(context)
+                                ? 1.0
+                                : _c.value;
+                            final l = L.instance;
+                            return Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                    l.pick('CORREO DEL POLO NORTE',
+                                        'NORTH POLE POST'),
+                                    style: const TextStyle(
+                                        color: Color(0xffffd987),
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 3)),
+                                const SizedBox(height: 14),
+                                Transform.scale(
+                                  scale: .98 + .02 * t,
+                                  child: Container(
+                                    clipBehavior: Clip.antiAlias,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(18),
+                                      color: const Color(0xff1d4244),
+                                    ),
+                                    child: AspectRatio(
+                                      aspectRatio: 960 / 432,
+                                      child: Image.asset(
+                                          'assets/video/xmas_workshop.jpg',
+                                          fit: BoxFit.cover,
+                                          excludeFromSemantics: true),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                Text(
+                                  l.pick('Navidad en CodeCats',
+                                      'Christmas in CodeCats'),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xfffff3d6)),
+                                ),
+                                Text(
+                                    l.pick(
+                                        'Entre reto y reto, buscá los regalos y los duendes.',
+                                        'Between challenges, look for hidden gifts and elves.'),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        fontSize: 14,
+                                        color: Color(0xffc5dfd9))),
+                                const SizedBox(height: 18),
+                                SizedBox(
+                                    width: 140,
+                                    child: LinearProgressIndicator(
+                                        value: t,
+                                        minHeight: 3,
+                                        color: const Color(0xffffd987))),
+                              ],
+                            );
+                          },
                         ),
-                        child: const Text('🐱', style: TextStyle(fontSize: 52)),
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    Opacity(
-                      opacity: _c.value.clamp(0.0, 1.0),
-                      child: const Text(
-                        'CodeCats',
-                        style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            color: AppTheme.textHi,
-                            letterSpacing: 1),
-                      ),
-                    ),
-                    Opacity(
-                      opacity: (_c.value * 1.4 - 0.4).clamp(0.0, 1.0),
-                      child: const Text(
-                        'Aprende C++ coleccionando gatos',
-                        style: TextStyle(fontSize: 13, color: AppTheme.textLo),
-                      ),
-                    ),
-                    const SizedBox(height: 36),
-                    const SizedBox(
-                      width: 140,
-                      child: LinearProgressIndicator(minHeight: 4),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
+                      )))),
         ),
       ),
     );
