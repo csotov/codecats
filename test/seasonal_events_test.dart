@@ -1,7 +1,11 @@
 import 'package:codecats/data/badges.dart';
 import 'package:codecats/data/cats.dart';
+import 'package:codecats/data/challenges.dart';
 import 'package:codecats/data/christmas.dart';
+import 'package:codecats/data/complexity.dart';
+import 'package:codecats/data/ref_solutions.dart';
 import 'package:codecats/data/worlds.dart';
+import 'package:codecats/engine/complexity.dart';
 import 'package:codecats/services/progress.dart';
 import 'package:codecats/ui/christmas_screen.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +19,20 @@ void main() {
     await Progress.instance.ensureLoaded();
   });
   setUp(() => Progress.instance.reset());
+  test('the intended Christmas solutions satisfy the displayed star challenge',
+      () {
+    for (final level in kChristmasLevels) {
+      final estimate = Complexity.analyze(refSolution(level.id)!).notation;
+      expect(complexityOf(level).notation, estimate, reason: level.id);
+      expect(
+          challengeMet(level, fights: 1, codeRank: bigORank(estimate)), isTrue,
+          reason: level.id);
+    }
+    expect(
+        challengeMet(kChristmasLevels.last,
+            fights: 1, codeRank: bigORank('O(n²)')),
+        isFalse);
+  });
   testWidgets('the workshop opens sequentially and only shows earned keepsakes',
       (tester) async {
     final p = Progress.instance;
