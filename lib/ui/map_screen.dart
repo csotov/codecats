@@ -63,6 +63,25 @@ class _MapScreenState extends State<MapScreen> {
   final _scroll = ScrollController();
   Timer? _badgeTick;
   bool _badgePopup = false;
+  final _offeredCats = <(String?, String)>{};
+
+  bool _alreadyOffered(CatMeme cat) =>
+      _offeredCats.contains((Progress.instance.active?.id, cat.id));
+
+  Future<void> _offerCats(List<CatMeme> cats,
+      {String? captionEs, String? captionEn}) async {
+    if (_badgePopup || cats.isEmpty) return;
+    _badgePopup = true;
+    final profile = Progress.instance.active?.id;
+    _offeredCats.addAll(cats.map((c) => (profile, c.id)));
+    try {
+      await showCatNotices(context,
+          cats: cats, captionEs: captionEs, captionEn: captionEn);
+    } finally {
+      _badgePopup = false;
+      if (mounted) setState(() {});
+    }
+  }
 
   @override
   void initState() {
@@ -86,13 +105,10 @@ class _MapScreenState extends State<MapScreen> {
       final p = Progress.instance;
       p.checkCoinCats();
       p.checkCatUnlocks(milestonesOnly: true);
-      if (p.pendingCatNotices.isNotEmpty) {
-        _badgePopup = true;
-        try {
-          await showCatNotices(context);
-        } finally {
-          _badgePopup = false;
-        }
+      final freshCats =
+          p.pendingCatNotices.where((c) => !_alreadyOffered(c)).toList();
+      if (freshCats.isNotEmpty) {
+        await _offerCats(freshCats);
         return;
       }
       final fresh = checkGoalBadges(Progress.instance);
@@ -114,15 +130,12 @@ class _MapScreenState extends State<MapScreen> {
       Cloud.instance.log('early_bird', data: {'result': prize});
     }
     if (prize == 'cat') {
-      _badgePopup = true;
-      await MemeBurst.show(
-        context,
-        kCats.firstWhere((c) => c.id == Progress.kEarlyCat),
+      await _offerCats(
+        [kCats.firstWhere((c) => c.id == Progress.kEarlyCat)],
         captionEs:
             '🌅 ¡Llegaste temprano! Gato Madrugador, solo para madrugadores',
         captionEn: '🌅 You came early! Early Bird Cat, only for early birds',
       );
-      _badgePopup = false;
       return true;
     }
     if (prize == 'hats' || prize == 'coins' || prize == 'badge') {
@@ -415,6 +428,13 @@ class _MapScreenState extends State<MapScreen> {
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
               children: [
                 _christmasBanner(),
+                if (progress.pendingCatNotices.any(_alreadyOffered))
+                  TextButton.icon(
+                    onPressed: () => _offerCats(progress.pendingCatNotices),
+                    icon: const Icon(Icons.pets),
+                    label: Text(
+                        l.pick('Ver gatos pendientes', 'See pending cats')),
+                  ),
                 if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
                 _departamentalBanner(),
                 RankXpBar(),

@@ -1,4 +1,7 @@
 import 'package:codecats/services/progress.dart';
+import 'package:codecats/data/badges.dart';
+import 'package:codecats/ui/departamental_talk.dart';
+import 'package:codecats/ui/map_screen.dart';
 import 'package:codecats/ui/meme_player.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +47,39 @@ void main() {
     });
     expect(pending(), isEmpty);
     expect(p.unlockedCats, containsAll(legacy['cats'] as List));
+  });
+
+  testWidgets('Back on the map defers notices until the player asks for them',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(340, 620);
+    addTearDown(tester.view.reset);
+    p.markTalkSeen(DepartamentalTalk.id);
+    p.markSeen('rich');
+    p.awardBadges(kGoalBadges.map((b) => b.id));
+    await tester.pumpWidget(const MaterialApp(home: MapScreen()));
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+
+    await tester.pump(const Duration(seconds: 2));
+    await settle();
+    expect(find.text('Gato Millonario'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await settle();
+    await tester.pump(const Duration(seconds: 6));
+    await settle();
+    expect(find.text('Gato Millonario'), findsNothing);
+    expect(p.needsCatNotice('rich'), isTrue);
+    await tester.tap(find.text('Ver gatos pendientes'));
+    await settle();
+    expect(find.text('Gato Millonario'), findsOneWidget);
+    await tester.tap(find.text('¡Entendido!'));
+    await settle();
+    expect(p.needsCatNotice('rich'), isFalse);
+    expect(find.text('Ver gatos pendientes'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('two unlocks each need confirmation, even without video',
