@@ -327,6 +327,9 @@ class _BadgeShopScreenState extends State<BadgeShopScreen> {
                 '¡PREMIO GIGANTE! +${Progress.kHatPrizeCoins} Miaudólares y ${cats.length} gatos nuevos',
                 'GIANT PRIZE! +${Progress.kHatPrizeCoins} Miaudólares and ${cats.length} new cats')
             : l.pick(_hatJokes[t + 1][0], _hatJokes[t + 1][1]));
+    if (top && mounted) {
+      await GoldBag.show(context, coins: Progress.kHatPrizeCoins);
+    }
     for (var i = 0; i < cats.length && mounted; i++) {
       await MemeBurst.show(context, cats[i],
           captionEs: 'Premio gigante: gato ${i + 1} de ${cats.length}',

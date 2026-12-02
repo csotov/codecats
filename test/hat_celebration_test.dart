@@ -16,4 +16,14 @@ void main() {
       expect(find.text('T'), findsOneWidget);
     });
   }
+
+  testWidgets('cosmic hat prize drops a gold bag and counts the coins',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: GoldBagView(coins: 1000)));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('💰'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('+1000 Miaudólares'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

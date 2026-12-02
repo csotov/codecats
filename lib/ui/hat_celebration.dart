@@ -443,3 +443,124 @@ class _RaysPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+/// The Gorrito Cósmico's giant prize: a huge bag of gold drops in and
+/// bursts with coins before the [coins] Miaudólares land in the purse.
+class GoldBag {
+  static Future<void> show(BuildContext context, {required int coins}) {
+    Sfx.victory();
+    return showGeneralDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierLabel: 'gold',
+      barrierColor: Colors.black.withValues(alpha: 0.85),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (_, __, ___) => GoldBagView(coins: coins),
+    );
+  }
+}
+
+class GoldBagView extends StatefulWidget {
+  const GoldBagView({super.key, required this.coins});
+  final int coins;
+
+  @override
+  State<GoldBagView> createState() => _GoldBagViewState();
+}
+
+class _GoldBagViewState extends State<GoldBagView>
+    with SingleTickerProviderStateMixin {
+  static const _gold = Color(0xFFFFC83D);
+  late final AnimationController _t = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2600))
+    ..forward();
+  static final _coins = List.generate(24, (i) {
+    final r = math.Random(i);
+    return (r.nextDouble() * 2 - 1, 0.6 + r.nextDouble() * 0.8);
+  });
+
+  @override
+  void dispose() {
+    _t.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.instance;
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return Material(
+      type: MaterialType.transparency,
+      child: AnimatedBuilder(
+        animation: _t,
+        builder: (context, _) {
+          final v = reduce ? 1.0 : _t.value;
+          // 0-0.35 drop with bounce, 0.35-1 coins burst and count up.
+          final drop = Curves.bounceOut.transform((v / 0.35).clamp(0.0, 1.0));
+          final burst =
+              Curves.easeOut.transform(((v - 0.35) / 0.65).clamp(0.0, 1.0));
+          final shown = (widget.coins * burst).round();
+          return LayoutBuilder(builder: (context, box) {
+            final size = math.min(box.maxWidth, box.maxHeight) * 0.42;
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                for (final (dx, speed) in _coins)
+                  if (burst > 0)
+                    Transform.translate(
+                      offset: Offset(
+                          dx * box.maxWidth * 0.45 * burst,
+                          -size * 0.2 -
+                              math.sin(burst * math.pi) * size * speed +
+                              burst * size * 0.6),
+                      child: Opacity(
+                          opacity: (1 - burst * 0.7).clamp(0.0, 1.0),
+                          child:
+                              const Text('🪙', style: TextStyle(fontSize: 30))),
+                    ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Transform.translate(
+                      offset: Offset(0, -(1 - drop) * box.maxHeight * 0.6),
+                      child: Transform.scale(
+                        scale: 1 + 0.08 * math.sin(burst * math.pi * 4),
+                        child: Text('💰', style: TextStyle(fontSize: size)),
+                      ),
+                    ),
+                    Text(l.pick('¡BOLSA DE ORO GIGANTE!', 'GIANT BAG OF GOLD!'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                            color: _gold,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 8),
+                    Text('+$shown Miaudólares',
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 18),
+                    Opacity(
+                      opacity: burst,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                            backgroundColor: _gold,
+                            foregroundColor: Colors.black),
+                        onPressed: burst < 1
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        child:
+                            Text(l.pick('¡A mi bolsillo!', 'Into my pocket!')),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          });
+        },
+      ),
+    );
+  }
+}
