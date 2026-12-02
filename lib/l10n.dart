@@ -335,10 +335,6 @@ class L {
       'es': 'Sonido: volumen de la música y de los gatos',
       'en': 'Sound: music and cat volume'
     },
-    'tip_halloween': {
-      'es': 'Evento de Halloween por tiempo limitado',
-      'en': 'Limited-time Halloween event'
-    },
     'sound_title': {'es': 'Sonido', 'en': 'Sound'},
     'tip_account': {
       'es': 'Cuenta: guardá tu progreso y seguí en otro dispositivo',

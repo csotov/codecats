@@ -11,7 +11,6 @@ import '../services/progress.dart';
 import '../services/sfx.dart';
 import '../services/speech.dart';
 import '../data/complexity.dart';
-import '../data/halloween.dart';
 import 'theme.dart';
 
 /// Profe Miaurício Bigotes: the cat teacher who gives hints, explains
@@ -195,7 +194,7 @@ class ProfessorAvatar extends StatefulWidget {
   final Speaker speaker;
 
   /// True while a level of the water world is open: the professor wears
-  /// swim goggles over his glasses (and no Halloween hat).
+  /// swim goggles over his glasses instead of a seasonal hat.
   static final underwater = ValueNotifier<bool>(false);
 
   @override
@@ -247,7 +246,6 @@ class _ProfessorAvatarState extends State<ProfessorAvatar>
         filterQuality: FilterQuality.medium);
     final wet =
         widget.speaker == Speaker.profe && ProfessorAvatar.underwater.value;
-    // During the Halloween event the professor wears a witch hat.
     final img = wet
         ? SizedBox.square(
             dimension: s,
@@ -257,7 +255,7 @@ class _ProfessorAvatarState extends State<ProfessorAvatar>
                   child: CustomPaint(painter: const _GogglesPainter())),
             ]),
           )
-        : widget.speaker == Speaker.profe && Halloween.active
+        : widget.speaker == Speaker.profe && DateTime.now().month == 12
             ? SizedBox.square(
                 dimension: s,
                 child: Stack(children: [
@@ -275,7 +273,7 @@ class _ProfessorAvatarState extends State<ProfessorAvatar>
                     top: 0,
                     width: s * 0.42,
                     height: s * 0.36,
-                    child: const CustomPaint(painter: _WitchHatPainter()),
+                    child: const CustomPaint(painter: _SantaHatPainter()),
                   ),
                 ]),
               )
@@ -340,13 +338,13 @@ class _GogglesPainter extends CustomPainter {
   bool shouldRepaint(_GogglesPainter old) => false;
 }
 
-class _WitchHatPainter extends CustomPainter {
-  const _WitchHatPainter();
+class _SantaHatPainter extends CustomPainter {
+  const _SantaHatPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    final hat = Paint()..color = const Color(0xFF2B1640);
+    final hat = Paint()..color = const Color(0xFFD43B46);
     final cone = Path()
       ..moveTo(w * 0.18, h * 0.80)
       ..quadraticBezierTo(w * 0.40, h * 0.30, w * 0.52, h * 0.02)
@@ -354,15 +352,16 @@ class _WitchHatPainter extends CustomPainter {
       ..quadraticBezierTo(w * 0.66, h * 0.30, w * 0.80, h * 0.80)
       ..close();
     canvas.drawPath(cone, hat);
-    canvas.drawRect(Rect.fromLTRB(w * 0.24, h * 0.62, w * 0.78, h * 0.74),
-        Paint()..color = const Color(0xFFFF8A1F));
-    canvas.drawOval(Rect.fromLTRB(0, h * 0.74, w, h * 0.98), hat);
-    canvas.drawCircle(Offset(w * 0.86, h * 0.14), w * 0.045,
-        Paint()..color = const Color(0xFFFFD84D));
+    final trim = Paint()..color = Colors.white;
+    canvas.drawRRect(
+        RRect.fromLTRBR(
+            w * .13, h * .73, w * .85, h * .96, Radius.circular(h * .12)),
+        trim);
+    canvas.drawCircle(Offset(w * 0.86, h * 0.14), w * 0.12, trim);
   }
 
   @override
-  bool shouldRepaint(_WitchHatPainter old) => false;
+  bool shouldRepaint(_SantaHatPainter old) => false;
 }
 
 /// A comic speech bubble whose tail points left (at the speaker).

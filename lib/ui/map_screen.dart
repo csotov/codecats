@@ -12,7 +12,6 @@ import 'olympiad_screens.dart';
 import '../data/olympiad_tracks.dart';
 
 import '../data/catalog.dart';
-import '../data/halloween.dart';
 import '../data/worlds.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -28,7 +27,7 @@ import 'collection.dart';
 import 'contest.dart';
 import 'dashboard.dart';
 import 'departamental_screen.dart';
-import 'halloween_screen.dart';
+import 'christmas_screen.dart';
 import 'keyboard_scroll.dart';
 import 'level_screen.dart';
 import 'profiles.dart';
@@ -339,12 +338,6 @@ class _MapScreenState extends State<MapScreen> {
               const StarBadge(),
               const CoinBadge(),
               _profileChip(),
-              if (Halloween.active)
-                IconButton(
-                  tooltip: l.t('tip_halloween'),
-                  icon: const Text('🎃', style: TextStyle(fontSize: 22)),
-                  onPressed: _openHalloween,
-                ),
               if (narrow)
                 _moreMenu(l)
               else ...[
@@ -442,7 +435,7 @@ class _MapScreenState extends State<MapScreen> {
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
               children: [
                 if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
-                if (Halloween.active) _halloweenBanner(),
+                _christmasBanner(),
                 _departamentalBanner(),
                 RankXpBar(),
                 const SizedBox(height: 6),
@@ -854,10 +847,10 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  void _openHalloween() {
+  void _openChristmas() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const HalloweenScreen()),
+      MaterialPageRoute(builder: (_) => const ChristmasScreen()),
     );
   }
 
@@ -923,51 +916,47 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _halloweenBanner() {
+  Widget _christmasBanner() {
     final l = L.instance;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Tooltip(
-        message: l.t('tip_halloween'),
+        message:
+            l.pick('Abrir el Taller de Navidad', 'Open the Christmas Workshop'),
         child: Material(
           borderRadius: BorderRadius.circular(16),
-          color: const Color(0xFF2A0E05),
+          color: const Color(0xff18423a),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: _openHalloween,
+            onTap: _openChristmas,
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFF8A1F), width: 1.5),
+                border: Border.all(color: Colors.amber, width: 1.5),
               ),
               child: Row(
                 children: [
-                  const Text('🎃', style: TextStyle(fontSize: 34)),
+                  const Text('🎄', style: TextStyle(fontSize: 34)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                            l.pick('¡Evento de Halloween!', 'Halloween event!'),
+                        Text(l.pick('Taller de Navidad', 'Christmas Workshop'),
                             style: const TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 16,
-                                color: Color(0xFFFF8A1F))),
+                                color: Colors.amber)),
                         Text(
-                            l.pick(
-                                'Niveles y gatos de Halloween · quedan '
-                                    '${Halloween.daysLeft} días',
-                                'Spooky levels and cats · '
-                                    '${Halloween.daysLeft} days left'),
+                            l.pick('Encendé el árbol con cinco retos de C++',
+                                'Light up the tree with five C++ challenges'),
                             style: const TextStyle(
                                 fontSize: 12, color: Colors.white70)),
                       ],
                     ),
                   ),
-                  const Text('🦇👻', style: TextStyle(fontSize: 22)),
-                  const Icon(Icons.chevron_right, color: Color(0xFFFF8A1F)),
+                  const Icon(Icons.chevron_right, color: Colors.amber),
                 ],
               ),
             ),

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'cloud.dart';
 
 import '../data/cats.dart';
+import '../data/halloween.dart';
 import '../data/worlds.dart';
 import '../models.dart';
 
@@ -169,6 +170,8 @@ class Progress extends ChangeNotifier {
 
   /// Cat-meme collection: ids of unlocked cats (see data/cats.dart).
   final Set<String> unlockedCats = {};
+  Iterable<CatMeme> get collectionCats => kCats.where(
+      (c) => c.trigger != CatTrigger.halloweenN || unlockedCats.contains(c.id));
 
   /// How each cat was won: `levelId|stars|yyyy-mm-dd` (levelId empty when
   /// it was not tied to a battle). Cats won before this existed have none.
@@ -251,6 +254,7 @@ class Progress extends ChangeNotifier {
   /// Side tracks (lab, lead-ins, world closings, Coder round) do not
   /// count toward campaign totals.
   static bool _offCampaign(String id) =>
+      id.startsWith('xmas') ||
       id.startsWith('lb') ||
       id.startsWith('fx') ||
       id.startsWith('cr') ||
@@ -1202,7 +1206,10 @@ class Progress extends ChangeNotifier {
   /// Upsolving queue: attempted but never beaten.
   List<String> get pendingIds => [
         for (final e in levels.entries)
-          if (e.value.attempts > 0 && !e.value.solved) e.key,
+          if (!Halloween.isEventLevel(e.key) &&
+              e.value.attempts > 0 &&
+              !e.value.solved)
+            e.key,
       ];
 
   /// Call when a battle is lost: resets the win streak.
@@ -1266,7 +1273,7 @@ class Progress extends ChangeNotifier {
   List<CatMeme> claimHatPrize() {
     coins += kHatPrizeCoins;
     final locked = [
-      for (final c in kCats)
+      for (final c in collectionCats)
         if (!unlockedCats.contains(c.id) && c.trigger != CatTrigger.always) c
     ]..shuffle(_rng);
     final fresh = locked.take(kHatPrizeCats).toList();
@@ -1568,11 +1575,7 @@ class Progress extends ChangeNotifier {
       return promised;
     }
     final fresh = <CatMeme>[];
-    int rank(CatMeme c) => c.trigger == CatTrigger.halloweenN
-        ? 0
-        : _momentTriggers.contains(c.trigger)
-            ? 1
-            : 2;
+    int rank(CatMeme c) => _momentTriggers.contains(c.trigger) ? 1 : 2;
     final eligible = [
       for (final c in kCats)
         if (!unlockedCats.contains(c.id) &&
@@ -1580,19 +1583,14 @@ class Progress extends ChangeNotifier {
             _catMet(c.trigger, c.need))
           c
     ];
-    // Event and "this win" cats first: they can't wait for a later draw
-    // (the event ends; the win context is cleared below).
+    // Prioritize this win's cats before its context is cleared below.
     final order = {for (var i = 0; i < kCats.length; i++) kCats[i].id: i};
     eligible.sort((a, b) {
       final r = rank(a) - rank(b);
       return r != 0 ? r : order[a.id]! - order[b.id]!;
     });
-    // Event cats unlocked by the same win all come together (e.g. the
-    // two Halloween cats for 5 event levels).
     if (eligible.isNotEmpty) {
-      fresh.addAll(rank(eligible.first) == 0
-          ? eligible.where((c) => rank(c) == 0)
-          : [eligible.first]);
+      fresh.add(eligible.first);
     }
     if (fresh.isNotEmpty) {
       final give = rank(fresh.first) < 2 ||
@@ -1679,10 +1677,7 @@ class Progress extends ChangeNotifier {
       case CatTrigger.earlyBird:
         return false;
       case CatTrigger.halloweenN:
-        return levels.entries
-                .where((e) => e.key.startsWith('hw') && e.value.solved)
-                .length >=
-            need;
+        return false;
     }
   }
 
@@ -1733,7 +1728,8 @@ class Progress extends ChangeNotifier {
     final today = _epochDay(DateTime.now());
     return [
       for (final e in levels.entries)
-        if (e.value.failDay > 0 &&
+        if (!Halloween.isEventLevel(e.key) &&
+            e.value.failDay > 0 &&
             e.value.reviewStage < 3 &&
             (e.value.reviewStage == 0 || today >= e.value.reviewDue))
           e.key,
@@ -1745,7 +1741,8 @@ class Progress extends ChangeNotifier {
     final today = _epochDay(DateTime.now());
     return [
       for (final e in levels.entries)
-        if (e.value.failDay > 0 &&
+        if (!Halloween.isEventLevel(e.key) &&
+            e.value.failDay > 0 &&
             e.value.reviewStage >= 1 &&
             e.value.reviewStage < 3 &&
             today < e.value.reviewDue)
@@ -1763,7 +1760,8 @@ class Progress extends ChangeNotifier {
     var bestDue = 1 << 30;
     for (final e in levels.entries) {
       final p = e.value;
-      if (p.failDay > 0 &&
+      if (!Halloween.isEventLevel(e.key) &&
+          p.failDay > 0 &&
           p.reviewStage >= 1 &&
           p.reviewStage < 3 &&
           today >= p.reviewDue &&
@@ -1778,7 +1776,10 @@ class Progress extends ChangeNotifier {
   /// Fresh fails: in the notebook, not yet beaten.
   List<String> get unsolvedFails => [
         for (final e in levels.entries)
-          if (e.value.failDay > 0 && e.value.reviewStage == 0) e.key,
+          if (!Halloween.isEventLevel(e.key) &&
+              e.value.failDay > 0 &&
+              e.value.reviewStage == 0)
+            e.key,
       ];
 
   /// Winning a Bonus pays a golden card of a cat not yet gilded.
