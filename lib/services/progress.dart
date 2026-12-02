@@ -1342,9 +1342,10 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  /// Gorritos Gatunos earned (one per level at most).
+  /// Gorritos Gatunos earned: one per level, two for error-notebook wins.
   int get hats =>
       levels.values.where((p) => p.starMask & 8 != 0).length +
+      levels.values.where((p) => p.starMask & kNotebookHatBit != 0).length +
       earlyHats +
       giftHatsGiven * kGiftHats;
 
@@ -1558,15 +1559,24 @@ class Progress extends ChangeNotifier {
     return prize;
   }
 
-  /// Gives the Gorrito Gatuno of [levelId] once; false if already owned.
-  bool awardHat(String levelId) {
+  /// Second Gorrito Gatuno of a level, only paid from the error notebook.
+  static const kNotebookHatBit = 16;
+
+  /// Gives the Gorritos Gatunos of [levelId] not owned yet and returns how
+  /// many: one per level, two when won from the error notebook.
+  int awardHat(String levelId, {bool notebook = false}) {
     final p = of(levelId);
-    if (p.starMask & 8 != 0) return false;
-    p.starMask |= 8;
-    coins += kHatCoins;
+    var n = 0;
+    for (final bit in [8, if (notebook) kNotebookHatBit]) {
+      if (p.starMask & bit != 0) continue;
+      p.starMask |= bit;
+      n++;
+    }
+    if (n == 0) return 0;
+    coins += kHatCoins * n;
     _save();
     notifyListeners();
-    return true;
+    return n;
   }
 
   /// Coin cats are granted as soon as the purse is big enough, from any

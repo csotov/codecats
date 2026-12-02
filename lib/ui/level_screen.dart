@@ -64,12 +64,18 @@ class LevelScreen extends StatefulWidget {
     required this.level,
     this.examMode = false,
     this.bonus = false,
+    this.notebook = false,
   });
   final Level level;
 
   /// Golden Bonus: a spaced review of a level already beaten, paid with
   /// a golden cat card.
   final bool bonus;
+
+  /// Opened from the error notebook: double Gorritos, at most
+  /// [kNotebookMaxHints] hints and no surprise free hints.
+  final bool notebook;
+  static const kNotebookMaxHints = 2;
 
   /// Olympiad-style contest: no coach hints, pure pressure.
   final bool examMode;
@@ -440,6 +446,9 @@ class _LevelScreenState extends State<LevelScreen>
   /// the path (or what is missing), then the code little by little: the
   /// skeleton with blanks, half of the blanks filled, and the whole
   /// solution with two small pieces left.
+  int get _hintCap =>
+      widget.notebook ? LevelScreen.kNotebookMaxHints : Progress.kMaxHints;
+
   List<String> _hintList(L l) {
     final own = _ownHints(l);
     final out = [_whatHint(l), _pathHint(l, own)];
@@ -447,7 +456,7 @@ class _LevelScreenState extends State<LevelScreen>
     final almost = refAlmost(widget.level.id);
     if (skel == null || almost == null) {
       out.addAll(own.skip(4));
-      return out.take(Progress.kMaxHints).toList();
+      return out.take(_hintCap).toList();
     }
     final half = refHalf(widget.level.id);
     return [
@@ -465,7 +474,7 @@ class _LevelScreenState extends State<LevelScreen>
               'Almost all the code: only the ___ are missing. Think what goes there before copying!') +
           _codeSep +
           almost,
-    ].take(Progress.kMaxHints).toList();
+    ].take(_hintCap).toList();
   }
 
   bool get _hybrid => widget.level.mode == EditorMode.hybrid && _grader == null;
@@ -643,6 +652,7 @@ class _LevelScreenState extends State<LevelScreen>
     }
     _stuckSec = 0;
     if (_freeHints < _maxFreeHints &&
+        !widget.notebook &&
         !Tweaks.instance.has('harder', widget.level.id)) {
       _offerFreeHint();
     } else {
@@ -1126,9 +1136,10 @@ class _LevelScreenState extends State<LevelScreen>
         ? Progress.instance.checkCatUnlocks()
         : Progress.instance.checkCatUnlocks(milestonesOnly: true);
     // Gorrito Gatuno: 3 stars on the first battle of the visit.
-    final hat = stars == 3 &&
-        _attemptsThisSession == 1 &&
-        Progress.instance.awardHat(widget.level.id);
+    final hats = stars == 3 && _attemptsThisSession == 1
+        ? Progress.instance.awardHat(widget.level.id, notebook: widget.notebook)
+        : 0;
+    final hat = hats > 0;
     final gift = !replay && Progress.instance.claimNewLevelGift();
     if (wasReview) {
       Cloud.instance.log(
@@ -1182,7 +1193,7 @@ class _LevelScreenState extends State<LevelScreen>
     if (!mounted) return;
     if (hat && mounted) {
       await HatCelebration.show(context,
-          coins: Progress.kHatCoins, total: Progress.instance.hats);
+          coins: Progress.kHatCoins * hats, total: Progress.instance.hats);
       if (!mounted) return;
     }
     if (gift && mounted) {
