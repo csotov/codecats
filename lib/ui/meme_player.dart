@@ -58,7 +58,9 @@ Future<void> showCatNotices(BuildContext context,
   for (final (i, cat) in batch.indexed) {
     if (!context.mounted ||
         p.active?.id != profile ||
-        ModalRoute.isCurrentOf(context) == false) return;
+        ModalRoute.isCurrentOf(context) == false) {
+      return;
+    }
     if (!p.needsCatNotice(cat.id)) continue;
     Cloud.instance.log('meme_shown', data: {'cat': cat.id, 'new': true});
     final confirmed = await showDialog<bool>(

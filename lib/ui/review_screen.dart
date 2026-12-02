@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'christmas_hunt.dart';
 
 import 'sound_panel.dart';
 
@@ -89,6 +90,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const HiddenChristmasFind(ChristmasFind.notebook),
                       Row(
                         children: [
                           Text('${l.t('trophy_pieces')} ',

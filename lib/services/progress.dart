@@ -432,6 +432,16 @@ class Progress extends ChangeNotifier {
   /// `talk_<id>` so they sync with the rest of the progress.
   bool talkSeen(String id) => mathGym.containsKey('talk_$id');
 
+  bool foundChristmas(String spot) => mathGym.containsKey('xmas26_find_$spot');
+
+  bool findChristmas(String spot) {
+    if (foundChristmas(spot)) return false;
+    mathGym['xmas26_find_$spot'] = [1, 0];
+    _save();
+    notifyListeners();
+    return true;
+  }
+
   /// Raise the Miaudólares paid for OBI task [id] to [target]; [legacyPaid]
   /// is what the old 1-per-5-points rule already paid. Returns the top-up.
   int topUpObi(String id, int target, int legacyPaid) {
@@ -1571,6 +1581,9 @@ class Progress extends ChangeNotifier {
     ];
     if (fresh.isEmpty) return fresh;
     unlockedCats.addAll(fresh.map((c) => c.id));
+    for (final c in fresh) {
+      _noteCatOrigin(c.id);
+    }
     _save();
     notifyListeners();
     return fresh;
@@ -1938,6 +1951,7 @@ class Progress extends ChangeNotifier {
     equippedBadge = '';
     hatMade = List.filled(kHatTrade.length, 0);
     bonusDay = 0;
+    mathGym.removeWhere((key, _) => key.startsWith('xmas26_find_'));
     contestIds = const [];
     contestEndMs = 0;
     earlyDeadline = earlyOfferDay = earlyHats = earlyTodayDay = 0;

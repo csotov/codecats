@@ -6,6 +6,7 @@ import '../l10n.dart';
 import '../services/progress.dart';
 import '../services/sfx.dart';
 import 'christmas_scene.dart';
+import 'christmas_hunt.dart';
 import 'keyboard_scroll.dart';
 import 'level_intro.dart';
 import 'sound_panel.dart';
@@ -82,6 +83,8 @@ class _ChristmasScreenState extends State<ChristmasScreen> {
                             ],
                           ))),
                   for (final (i, lv) in kChristmasLevels.indexed) ...[
+                    if (i == kWorkshopLength)
+                      const HiddenChristmasFind(ChristmasFind.workshop),
                     if (i == 0 || i == kWorkshopLength)
                       Padding(
                           padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),

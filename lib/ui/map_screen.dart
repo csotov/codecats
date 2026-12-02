@@ -28,6 +28,7 @@ import 'contest.dart';
 import 'dashboard.dart';
 import 'departamental_screen.dart';
 import 'christmas_screen.dart';
+import 'christmas_hunt.dart';
 import 'keyboard_scroll.dart';
 import 'level_screen.dart';
 import 'profiles.dart';
@@ -71,6 +72,7 @@ class _MapScreenState extends State<MapScreen> {
       if (_badgePopup || !mounted) return;
       if (ModalRoute.of(context)?.isCurrent != true) return;
       if (await _earlyBird()) return;
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
       if (Progress.warm &&
           !_talkQueued &&
           DepartamentalTalk.relevant &&
@@ -412,8 +414,8 @@ class _MapScreenState extends State<MapScreen> {
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
               children: [
-                if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
                 _christmasBanner(),
+                if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
                 _departamentalBanner(),
                 RankXpBar(),
                 const SizedBox(height: 6),
@@ -437,6 +439,8 @@ class _MapScreenState extends State<MapScreen> {
                 ),
                 for (final ph in kPhases) ...[
                   _phaseHeader(ph),
+                  if (ph == kPhases.first)
+                    const HiddenChristmasFind(ChristmasFind.map),
                   for (final w in ph.worlds) _worldSection(w),
                 ],
               ],
@@ -907,11 +911,18 @@ class _MapScreenState extends State<MapScreen> {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: _openChristmas,
-            child: Container(
-              padding: const EdgeInsets.all(14),
+            child: Ink(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: Colors.amber, width: 1.5),
+                image: const DecorationImage(
+                  image: AssetImage('assets/video/xmas_workshop.jpg'),
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  colorFilter:
+                      ColorFilter.mode(Color(0xbd092624), BlendMode.darken),
+                ),
               ),
               child: Row(
                 children: [
@@ -932,6 +943,11 @@ class _MapScreenState extends State<MapScreen> {
                                 'Ten C++ challenges and two bosses on the road to the Pole'),
                             style: const TextStyle(
                                 fontSize: 12, color: Colors.white70)),
+                        const SizedBox(height: 6),
+                        Text(
+                            '${l.pick('Regalos y duendes escondidos', 'Hidden gifts and elves')} · ${christmasFindCount(Progress.instance)}',
+                            style: const TextStyle(
+                                fontSize: 13, color: Color(0xffffdfa2))),
                       ],
                     ),
                   ),
