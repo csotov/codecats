@@ -26,10 +26,25 @@ void main() {
     await pr.ensureLoaded();
     await pr.reset();
     final before = pr.coins;
-    expect(pr.awardHat('w1l1'), isTrue);
-    expect(pr.awardHat('w1l1'), isFalse);
+    expect(pr.awardHat('w1l1'), 1);
+    expect(pr.awardHat('w1l1'), 0);
     expect(pr.hats, 1);
     expect(pr.coins, before + Progress.kHatCoins);
+  });
+
+  test('error-notebook wins pay double gorritos', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    final before = pr.coins;
+    expect(pr.awardHat('w1l1', notebook: true), 2);
+    expect(pr.awardHat('w1l1', notebook: true), 0);
+    expect(pr.hats, 2);
+    expect(pr.coins, before + 2 * Progress.kHatCoins);
+    expect(pr.awardHat('w1l2'), 1);
+    expect(pr.awardHat('w1l2', notebook: true), 1);
+    expect(pr.hats, 4);
   });
 
   test('5 caps trade for one of the next tier', () async {

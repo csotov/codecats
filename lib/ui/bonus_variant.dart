@@ -72,7 +72,7 @@ Route<void> bonusRoute(Level level) {
   ];
   if (variants.isEmpty) {
     return MaterialPageRoute(
-      builder: (_) => LevelScreen(level: level, bonus: true),
+      builder: (_) => LevelScreen(level: level, bonus: true, notebook: true),
     );
   }
   final v =

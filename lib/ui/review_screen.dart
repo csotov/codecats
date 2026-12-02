@@ -252,7 +252,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
             child: FilledButton.tonal(
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => LevelScreen(level: lv)),
+                MaterialPageRoute(
+                    builder: (_) => LevelScreen(level: lv, notebook: true)),
               ),
               child: Text(l.pick('Reintentar', 'Retry')),
             ),
