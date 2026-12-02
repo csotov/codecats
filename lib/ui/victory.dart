@@ -60,7 +60,7 @@ class VictoryOverlay extends StatefulWidget {
       context: context,
       barrierDismissible: false,
       barrierLabel: 'victory',
-      barrierColor: Colors.black.withOpacity(0.72),
+      barrierColor: Colors.black.withValues(alpha: 0.72),
       transitionDuration: Duration.zero,
       pageBuilder: (_, __, ___) => VictoryOverlay(
         stars: stars,
@@ -136,8 +136,8 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                               Border.all(color: AppTheme.accent2, width: 1.4),
                           boxShadow: [
                             BoxShadow(
-                              color:
-                                  AppTheme.accent2.withOpacity(0.25 * _c.value),
+                              color: AppTheme.accent2
+                                  .withValues(alpha: 0.25 * _c.value),
                               blurRadius: 40,
                               spreadRadius: 6,
                             ),
@@ -395,9 +395,9 @@ class _VictoryOverlayState extends State<VictoryOverlay>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: AppTheme.accent.withOpacity(0.12),
+          color: AppTheme.accent.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.accent.withOpacity(0.45)),
+          border: Border.all(color: AppTheme.accent.withValues(alpha: 0.45)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,7 +482,8 @@ class _ConfettiPainter extends CustomPainter {
           p.x * size.width + math.sin(pt * 6 + p.spin) * 18 + p.drift * dy;
       final opacity = (1.0 - pt).clamp(0.0, 1.0);
       if (opacity <= 0.02) continue;
-      final paint = Paint()..color = Color(p.color).withOpacity(opacity * 0.9);
+      final paint = Paint()
+        ..color = Color(p.color).withValues(alpha: opacity * 0.9);
       canvas.save();
       canvas.translate(dx, dy - 20);
       canvas.rotate(p.spin + pt * 5);
