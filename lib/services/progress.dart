@@ -170,6 +170,36 @@ class Progress extends ChangeNotifier {
 
   /// Cat-meme collection: ids of unlocked cats (see data/cats.dart).
   final Set<String> unlockedCats = {};
+  final Set<String> _announcedCats = {};
+  bool needsCatNotice(String id) =>
+      unlockedCats.contains(id) && !_announcedCats.contains(id);
+  List<CatMeme> get pendingCatNotices =>
+      kCats.where((c) => needsCatNotice(c.id)).toList();
+
+  void acknowledgeCat(String id) {
+    if (!needsCatNotice(id)) return;
+    _announcedCats.add(id);
+    _save();
+    notifyListeners();
+  }
+
+  // Old versions had no receipts. Recover recent dated unlocks, not an
+  // entire collection of old or undated cats on the first upgraded launch.
+  void _restoreCatReceipts(Map<String, dynamic> data) {
+    if (data['catReceipts'] case final List receipts) {
+      _announcedCats.addAll(receipts.whereType<String>());
+      return;
+    }
+    final now = DateTime.now();
+    final cutoff = DateTime(now.year, now.month, now.day - 7);
+    for (final id in (data['cats'] as List? ?? const []).whereType<String>()) {
+      if (unlockedCats.contains(id)) continue;
+      final origin = (data['co'] as Map?)?[id] as String?;
+      final date = DateTime.tryParse(origin?.split('|').last ?? '');
+      if (date == null || date.isBefore(cutoff)) _announcedCats.add(id);
+    }
+  }
+
   Iterable<CatMeme> get collectionCats => kCats.where(
       (c) => c.trigger != CatTrigger.halloweenN || unlockedCats.contains(c.id));
 
@@ -579,6 +609,7 @@ class Progress extends ChangeNotifier {
     ghostStartDay = 0;
     levels.clear();
     unlockedCats.clear();
+    _announcedCats.clear();
     catOrigin.clear();
     badges.clear();
     equippedBadge = '';
@@ -699,6 +730,7 @@ class Progress extends ChangeNotifier {
         contestIds =
             List.unmodifiable((j['ct'] as List? ?? const []).map((e) => '$e'));
         contestEndMs = (j['cte'] as num?)?.toInt() ?? 0;
+        _restoreCatReceipts(j);
         unlockedCats
           ..clear()
           ..addAll((j['cats'] as List? ?? const []).map((e) => '$e'));
@@ -722,6 +754,7 @@ class Progress extends ChangeNotifier {
         'rd': lastSolveDay,
         'gh': ghostStartDay,
         'cats': unlockedCats.toList(),
+        'catReceipts': _announcedCats.toList(),
         'co': catOrigin,
         'bo': taughtBigO.toList(),
         'rot': rot,
@@ -846,6 +879,7 @@ class Progress extends ChangeNotifier {
     } else if (rd == lastSolveDay) {
       dayStreak = math.max(dayStreak, dsk);
     }
+    _restoreCatReceipts(d);
     unlockedCats.addAll(List<String>.from(d['cats'] ?? const []));
     ((d['co'] as Map?) ?? const {}).forEach((k, v) {
       catOrigin.putIfAbsent('$k', () => '$v');
@@ -936,6 +970,7 @@ class Progress extends ChangeNotifier {
           'skf': streakFixed,
           'gh': ghostStartDay,
           'cats': unlockedCats.toList(),
+          'catReceipts': _announcedCats.toList(),
           'co': catOrigin,
           'bo': taughtBigO.toList(),
           'rot': rot,
@@ -1891,6 +1926,7 @@ class Progress extends ChangeNotifier {
     lastSolveDay = '';
     streakFixed = false;
     unlockedCats.clear();
+    _announcedCats.clear();
     catOrigin.clear();
     taughtBigO.clear();
     levels.clear();

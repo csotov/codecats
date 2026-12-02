@@ -1,0 +1,82 @@
+import 'package:codecats/services/progress.dart';
+import 'package:codecats/ui/meme_player.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final p = Progress.instance;
+  List<String> pending() => p.pendingCatNotices.map((c) => c.id).toList();
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await p.ensureLoaded();
+  });
+  setUp(() => p.reset());
+
+  test('legacy snapshots recover recent awards without flooding old profiles',
+      () async {
+    final yesterday = DateTime.now()
+        .subtract(const Duration(days: 1))
+        .toIso8601String()
+        .substring(0, 10);
+    final legacy = {
+      'cats': ['floppa', 'rich', 'happy', 'banana'],
+      'co': {
+        'floppa': 'w5l1|3|$yesterday',
+        'rich': 'w5l1|3|$yesterday',
+        'happy': '|0|2025-01-01'
+      }
+    };
+    p.mergeSnapshotForTest(legacy);
+    expect(pending(), unorderedEquals(['floppa', 'rich']));
+    p.acknowledgeCat('floppa');
+    final original = p.active!.id;
+    await Future<void>.delayed(Duration.zero);
+    await p.createProfile('Otro', '🐈');
+    expect(pending(), isEmpty);
+    await p.switchProfile(original);
+    p.mergeSnapshotForTest(legacy);
+    expect(pending(), ['rich']);
+    p.mergeSnapshotForTest({
+      'cats': ['rich'],
+      'catReceipts': ['rich']
+    });
+    expect(pending(), isEmpty);
+    expect(p.unlockedCats, containsAll(legacy['cats'] as List));
+  });
+
+  testWidgets('two unlocks each need confirmation, even without video',
+      (tester) async {
+    p.markSeen('floppa');
+    p.markSeen('rich');
+    await tester.pumpWidget(MaterialApp(
+        home: Builder(
+            builder: (ctx) => Scaffold(
+                body: TextButton(
+                    onPressed: () => showCatNotices(ctx),
+                    child: const Text('Avisos'))))));
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+
+    await tester.tap(find.text('Avisos'));
+    await settle();
+    expect(find.text('Big Floppa'), findsOneWidget);
+    await tester.tap(find.text('Siguiente gato'));
+    await settle();
+    expect(find.text('Gato Millonario'), findsOneWidget);
+    expect(pending(), ['rich']);
+    await tester.binding.handlePopRoute();
+    await settle();
+    expect(pending(), ['rich']);
+    await tester.tap(find.text('Avisos'));
+    await settle();
+    await tester.tap(find.text('¡Entendido!'));
+    await settle();
+    p.markSeen('rich');
+    expect(pending(), isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+}

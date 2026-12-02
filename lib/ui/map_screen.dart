@@ -81,38 +81,16 @@ class _MapScreenState extends State<MapScreen> {
         await maybeRunBlitz(context);
         return;
       }
-      final coinCats = Progress.instance.checkCoinCats();
-      if (coinCats.isNotEmpty) {
+      final p = Progress.instance;
+      p.checkCoinCats();
+      p.checkCatUnlocks(milestonesOnly: true);
+      if (p.pendingCatNotices.isNotEmpty) {
         _badgePopup = true;
-        for (final c in coinCats) {
-          if (!mounted) break;
-          await MemeBurst.show(
-            context,
-            c,
-            captionEs: '¡Gato nuevo por tus Miaudólares!',
-            captionEn: 'New cat for your Meowdollars!',
-          );
+        try {
+          await showCatNotices(context);
+        } finally {
+          _badgePopup = false;
         }
-        _badgePopup = false;
-        return;
-      }
-      // Goal cats (e.g. 50 stars) arrive on the map too, without
-      // waiting for the next win.
-      final goalCats = Progress.instance.checkCatUnlocks(milestonesOnly: true);
-      if (goalCats.isNotEmpty) {
-        _badgePopup = true;
-        final more = goalCats.length - 1;
-        await MemeBurst.show(
-          context,
-          goalCats.first,
-          captionEs: more == 0
-              ? '¡Meta cumplida! Gato nuevo en tu Gatoteca'
-              : '¡Meta cumplida! Gato nuevo y $more más en tu Gatoteca',
-          captionEn: more == 0
-              ? 'Goal reached! New cat in your Cat-dex'
-              : 'Goal reached! New cat and $more more in your Cat-dex',
-        );
-        _badgePopup = false;
         return;
       }
       final fresh = checkGoalBadges(Progress.instance);
