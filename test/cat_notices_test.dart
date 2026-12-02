@@ -3,6 +3,7 @@ import 'package:codecats/data/badges.dart';
 import 'package:codecats/ui/departamental_talk.dart';
 import 'package:codecats/ui/map_screen.dart';
 import 'package:codecats/ui/meme_player.dart';
+import 'package:codecats/ui/victory.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -80,6 +81,48 @@ void main() {
     expect(p.needsCatNotice('rich'), isFalse);
     expect(find.text('Ver gatos pendientes'), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Next level is still available after backing out of a notice',
+      (tester) async {
+    p.markSeen('floppa');
+    p.markSeen('rich');
+    var advanced = 0;
+    await tester.pumpWidget(MaterialApp(
+        home: Builder(
+            builder: (ctx) => Scaffold(
+                    body: TextButton(
+                  child: const Text('Victoria'),
+                  onPressed: () => VictoryOverlay.show(ctx,
+                      stars: 1,
+                      xpEarned: 5,
+                      hasNext: true,
+                      onNext: () => advanced++),
+                )))));
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+    }
+
+    await tester.tap(find.text('Victoria'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tap(find.text('Siguiente nivel'));
+    await settle();
+    await tester.tap(find.text('Siguiente gato'));
+    await settle();
+    await tester.binding.handlePopRoute();
+    await settle();
+    expect(advanced, 0);
+    expect(pending(), ['rich']);
+    await tester.tap(find.text('Siguiente nivel'));
+    await settle();
+    expect(find.text('Gato Millonario'), findsOneWidget);
+    await tester.tap(find.text('¡Entendido!'));
+    await settle();
+    expect(advanced, 1);
+    expect(pending(), isEmpty);
+    expect(find.byType(VictoryOverlay), findsNothing);
   });
 
   testWidgets('two unlocks each need confirmation, even without video',

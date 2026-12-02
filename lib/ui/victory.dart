@@ -235,7 +235,16 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                                         ? 'tip_next_level'
                                         : 'tip_back_map'),
                                     child: FilledButton.icon(
-                                      onPressed: () {
+                                      onPressed: () async {
+                                        if (widget.hasNext &&
+                                            !await showCatNotices(context)) {
+                                          return;
+                                        }
+                                        if (!context.mounted ||
+                                            ModalRoute.isCurrentOf(context) !=
+                                                true) {
+                                          return;
+                                        }
                                         Navigator.pop(context);
                                         if (widget.hasNext) {
                                           widget.onNext();
