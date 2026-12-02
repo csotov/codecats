@@ -5,6 +5,7 @@ import '../data/halloween.dart';
 import '../l10n.dart';
 import '../services/progress.dart';
 import '../services/sfx.dart';
+import 'christmas_scene.dart';
 import 'keyboard_scroll.dart';
 import 'level_intro.dart';
 import 'sound_panel.dart';
@@ -41,7 +42,6 @@ class _ChristmasScreenState extends State<ChristmasScreen> {
         final solved = kChristmasLevels
             .where((lv) => p.levels[lv.id]?.solved == true)
             .length;
-        final count = kChristmasLevels.length;
         final souvenirs =
             kHalloweenLevels.where((lv) => p.levels[lv.id]?.solved == true);
         return Scaffold(
@@ -55,6 +55,11 @@ class _ChristmasScreenState extends State<ChristmasScreen> {
                 controller: _scroll,
                 padding: const EdgeInsets.all(16),
                 children: [
+                  Center(
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 720),
+                          child: ChristmasScene(
+                              finale: solved == kChristmasLevels.length))),
                   Card(
                       color: const Color(0xff18423a),
                       child: Padding(
@@ -70,21 +75,22 @@ class _ChristmasScreenState extends State<ChristmasScreen> {
                                       .headlineSmall),
                               const SizedBox(height: 8),
                               Text(l.pick(
-                                  'Cada reto de C++ enciende una luz. Al encenderlas todas ganás la medalla Estrella del Taller.',
-                                  'Each C++ challenge lights a bulb. Light them all to earn the Workshop Star medal.')),
+                                  'Los primeros cinco retos encienden el árbol y te dan la Estrella del Taller. Después, seguí el camino al Polo para ganar la Estrella Polar.',
+                                  'The first five challenges light the tree and earn the Workshop Star. Then follow the road to the Pole to earn the North Star.')),
                               const SizedBox(height: 12),
-                              Row(children: [
-                                for (final lv in kChristmasLevels)
-                                  Icon(Icons.lightbulb,
-                                      color: p.levels[lv.id]?.solved == true
-                                          ? Colors.amber
-                                          : Colors.white24)
-                              ]),
-                              Text(l.pick('$solved de $count luces encendidas',
-                                  '$solved of $count lights on')),
+                              const ChristmasLights(),
                             ],
                           ))),
-                  for (final (i, lv) in kChristmasLevels.indexed)
+                  for (final (i, lv) in kChristmasLevels.indexed) ...[
+                    if (i == 0 || i == kWorkshopLength)
+                      Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
+                          child: Text(
+                              i == 0
+                                  ? l.pick('1 · El Taller', '1 · The Workshop')
+                                  : l.pick('2 · Camino al Polo',
+                                      '2 · Road to the Pole'),
+                              style: Theme.of(context).textTheme.titleLarge)),
                     Builder(builder: (context) {
                       final lp = p.levels[lv.id];
                       final open = i == 0 ||
@@ -96,12 +102,14 @@ class _ChristmasScreenState extends State<ChristmasScreen> {
                         leading: Icon(
                             !open
                                 ? Icons.lock_outline
-                                : lp?.solved == true
-                                    ? Icons.star
-                                    : Icons.card_giftcard,
+                                : lv.boss
+                                    ? Icons.workspace_premium
+                                    : lp?.solved == true
+                                        ? Icons.star
+                                        : Icons.card_giftcard,
                             color: open ? Colors.amber : Colors.white38),
-                        title:
-                            Text('${i + 1}. ${l.pick(lv.titleEs, lv.titleEn)}'),
+                        title: Text(
+                            '${i + 1}. ${lv.boss ? '${l.t('boss')} · ' : ''}${l.pick(lv.titleEs, lv.titleEn)}'),
                         subtitle: Text(!open
                             ? l.pick('Completá el reto anterior',
                                 'Finish the previous challenge')
@@ -113,6 +121,7 @@ class _ChristmasScreenState extends State<ChristmasScreen> {
                             : null,
                       ));
                     }),
+                  ],
                   if (souvenirs.isNotEmpty)
                     ExpansionTile(
                         title: Text(l.pick(

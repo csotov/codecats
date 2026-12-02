@@ -249,6 +249,9 @@ const _byLevel = <String, String>{
   'xmas3': 'n',
   'xmas4': 'n',
   'xmas5': 'n',
+  'xmas8': 'n',
+  'xmas9': 'n',
+  'xmas10': 'n',
 };
 
 /// Expected complexity of the intended solution for [level].
