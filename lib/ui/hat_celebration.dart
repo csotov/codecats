@@ -518,44 +518,53 @@ class _GoldBagViewState extends State<GoldBagView>
                           child:
                               const Text('🪙', style: TextStyle(fontSize: 30))),
                     ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Transform.translate(
-                      offset: Offset(0, -(1 - drop) * box.maxHeight * 0.6),
-                      child: Transform.scale(
-                        scale: 1 + 0.08 * math.sin(burst * math.pi * 4),
-                        child: Text('💰', style: TextStyle(fontSize: size)),
+                Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Transform.translate(
+                            offset:
+                                Offset(0, -(1 - drop) * box.maxHeight * 0.6),
+                            child: Transform.scale(
+                              scale: 1 + 0.08 * math.sin(burst * math.pi * 4),
+                              child:
+                                  Text('💰', style: TextStyle(fontSize: size)),
+                            ),
+                          ),
+                          Text(
+                              l.pick('¡BOLSA DE ORO GIGANTE!',
+                                  'GIANT BAG OF GOLD!'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  color: _gold,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 8),
+                          Text('+$shown Miaudólares',
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 18),
+                          Opacity(
+                            opacity: burst,
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                  backgroundColor: _gold,
+                                  foregroundColor: Colors.black),
+                              onPressed: burst < 1
+                                  ? null
+                                  : () => Navigator.of(context).pop(),
+                              child: Text(
+                                  l.pick('¡A mi bolsillo!', 'Into my pocket!')),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    Text(l.pick('¡BOLSA DE ORO GIGANTE!', 'GIANT BAG OF GOLD!'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            color: _gold,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 8),
-                    Text('+$shown Miaudólares',
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 18),
-                    Opacity(
-                      opacity: burst,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                            backgroundColor: _gold,
-                            foregroundColor: Colors.black),
-                        onPressed: burst < 1
-                            ? null
-                            : () => Navigator.of(context).pop(),
-                        child:
-                            Text(l.pick('¡A mi bolsillo!', 'Into my pocket!')),
-                      ),
-                    ),
-                  ],
-                ),
+                    )),
               ],
             );
           });
