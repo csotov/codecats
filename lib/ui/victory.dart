@@ -25,6 +25,7 @@ class VictoryOverlay extends StatefulWidget {
     this.cat,
     this.report,
     this.complexity,
+    this.eventReward,
   });
 
   final int stars; // 1..3
@@ -32,6 +33,7 @@ class VictoryOverlay extends StatefulWidget {
   final int coinsEarned;
   final bool hasNext;
   final VoidCallback onNext;
+  final Widget? eventReward;
 
   /// Optional cat-meme clip shown in a circular sticker on the card.
   final CatMeme? cat;
@@ -50,6 +52,7 @@ class VictoryOverlay extends StatefulWidget {
     required VoidCallback onNext,
     int coinsEarned = 0,
     CatMeme? cat,
+    Widget? eventReward,
     JudgeReport? report,
     ({String notation, String es, String en})? complexity,
   }) {
@@ -66,6 +69,7 @@ class VictoryOverlay extends StatefulWidget {
         onNext: onNext,
         coinsEarned: coinsEarned,
         cat: cat,
+        eventReward: eventReward,
         report: report,
         complexity: complexity,
       ),
@@ -169,6 +173,7 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                               ],
                             ),
                             const SizedBox(height: 16),
+                            if (widget.eventReward != null) widget.eventReward!,
                             Opacity(
                               opacity: _curved(0.5, 0.75),
                               child: Text(

@@ -146,6 +146,7 @@ class Sfx {
     'w14': 'Ievan Polkka',
     'w15': 'Megalovania',
     'hw': 'Spooky Scary Skeletons',
+    'xmas': 'Cascabel, cascabel, ¡miau!',
   };
 
   /// Halloween event loop: Dm–Bb–Gm–A at 80 bpm, eerie square arps.
@@ -172,6 +173,7 @@ class Sfx {
     try {
       if (t == _Track.boss) {
         await _music.playAsset('music/$_bossFile');
+        if (_holds > 0) _music.pause();
         return;
       }
       if (t == _Track.level) {

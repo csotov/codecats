@@ -949,8 +949,9 @@ class _MapScreenState extends State<MapScreen> {
                                 fontSize: 16,
                                 color: Colors.amber)),
                         Text(
-                            l.pick('Encendé el árbol con cinco retos de C++',
-                                'Light up the tree with five C++ challenges'),
+                            l.pick(
+                                'Diez retos de C++ y dos jefes hasta el Polo',
+                                'Ten C++ challenges and two bosses on the road to the Pole'),
                             style: const TextStyle(
                                 fontSize: 12, color: Colors.white70)),
                       ],

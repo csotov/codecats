@@ -39,6 +39,7 @@ import '../services/sfx.dart';
 import '../services/tweaks.dart';
 import 'blocks_editor.dart';
 import 'code_editor.dart';
+import 'christmas_scene.dart';
 import 'coin.dart';
 import 'keyboard_scroll.dart';
 import 'level_intro.dart';
@@ -530,7 +531,11 @@ class _LevelScreenState extends State<LevelScreen>
           .take(14),
     );
     if (isChristmasLevel(widget.level.id)) {
-      Sfx.cozy();
+      if (widget.level.boss) {
+        Sfx.boss('xmas');
+      } else {
+        Sfx.cozy();
+      }
     } else if (widget.level.boss) {
       Sfx.boss(RegExp(r'^(w\d+)l').firstMatch(widget.level.id)?.group(1) ?? '');
     } else {
@@ -1158,6 +1163,15 @@ class _LevelScreenState extends State<LevelScreen>
       coinsEarned: Progress.instance.lastCoinsEarned,
       hasNext: next != null,
       cat: winCat,
+      eventReward: isChristmasLevel(widget.level.id)
+          ? Column(mainAxisSize: MainAxisSize.min, children: [
+              if (!replay &&
+                  kChristmasLevels.every(
+                      (l) => Progress.instance.levels[l.id]?.solved == true))
+                const ChristmasScene(finale: true),
+              ChristmasLights(newLight: replay ? null : widget.level.id),
+            ])
+          : null,
       report: report,
       complexity: Complexity.analyze(_currentCode),
       onNext: () {

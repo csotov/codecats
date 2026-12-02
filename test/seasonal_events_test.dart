@@ -7,10 +7,12 @@ import 'package:codecats/data/ref_solutions.dart';
 import 'package:codecats/data/worlds.dart';
 import 'package:codecats/engine/complexity.dart';
 import 'package:codecats/services/progress.dart';
+import 'package:codecats/ui/christmas_scene.dart';
 import 'package:codecats/ui/christmas_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:video_player/video_player.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,21 +38,36 @@ void main() {
   testWidgets('the workshop opens sequentially and only shows earned keepsakes',
       (tester) async {
     final p = Progress.instance;
-    await tester.binding.setSurfaceSize(const Size(500, 1000));
+    await tester.binding.setSurfaceSize(const Size(340, 700));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     Future<void> open() async {
       await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(const MaterialApp(home: ChristmasScreen()));
+      await tester.pumpWidget(MaterialApp(
+          builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!),
+          home: const ChristmasScreen()));
     }
 
     await open();
-    expect(find.byIcon(Icons.lock_outline), findsNWidgets(4));
+    Finder tile(int n) =>
+        find.widgetWithText(ListTile, '$n. ${kChristmasLevels[n - 1].titleEs}');
+    expect(tester.widget<ListTile>(tile(1)).enabled, isTrue);
+    expect(tester.widget<ChristmasScene>(find.byType(ChristmasScene)).finale,
+        isFalse);
+    expect(find.byType(VideoPlayer), findsNothing);
+    await tester.scrollUntilVisible(tile(2), 180);
+    expect(tester.widget<ListTile>(tile(2)).enabled, isFalse);
+    await tester.scrollUntilVisible(
+        find.textContaining('El Guardián de la Escarcha'), 350);
     expect(find.byType(ExpansionTile), findsNothing);
     p.levels['hw1'] = LevelProgress(solved: true, stars: 2);
     p.levels['hw2'] = LevelProgress(attempts: 3);
     p.levels['xmas1'] = LevelProgress(solved: true, stars: 3);
     await open();
-    expect(find.byIcon(Icons.lock_outline), findsNWidgets(3));
+    await tester.scrollUntilVisible(tile(2), 180);
+    expect(tester.widget<ListTile>(tile(2)).enabled, isTrue);
+    await tester.scrollUntilVisible(find.byType(ExpansionTile), 350);
     await tester.tap(find.byType(ExpansionTile));
     await tester.pumpAndSettle();
     expect(find.text('★★'), findsOneWidget);
@@ -58,6 +75,29 @@ void main() {
         find.descendant(
             of: find.byType(ExpansionTile), matching: find.byType(ListTile)),
         findsNWidgets(2));
+    for (final lv in kChristmasLevels) {
+      p.levels[lv.id] = LevelProgress(solved: true);
+    }
+    await open();
+    expect(tester.widget<ChristmasScene>(find.byType(ChristmasScene)).finale,
+        isTrue);
+    expect(find.text('10 de 10 luces encendidas'), findsOneWidget);
+    expect(find.byType(VideoPlayer), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('mounted workshop lights update immediately after a win',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!),
+      home: const ChristmasScreen(),
+    ));
+    expect(find.text('0 de 10 luces encendidas'), findsOneWidget);
+    Progress.instance.recordSolve('xmas1', 10, 3);
+    await tester.pump();
+    expect(find.text('1 de 10 luces encendidas'), findsOneWidget);
+    expect(find.byIcon(Icons.lightbulb), findsOneWidget);
   });
   test(
       'Christmas lights award a medal once, independent of archived wins and campaign',
@@ -75,13 +115,21 @@ void main() {
     expect(p.bonusLevelId, isNull);
     for (final (i, lv) in kChristmasLevels.indexed) {
       expect(levelById(lv.id), lv);
-      expect(nextLevel(lv.id), i < 4 ? kChristmasLevels[i + 1] : isNull);
+      expect(nextLevel(lv.id),
+          i + 1 < kChristmasLevels.length ? kChristmasLevels[i + 1] : isNull);
+      expect(lv.boss, i == 4 || i == 9);
       expect(checkGoalBadges(p).map((b) => b.id),
-          isNot(contains('xmas_workshop')));
+          isNot(contains('xmas_northstar')));
       p.levels[lv.id] = LevelProgress(solved: true, stars: 3);
+      if (i < kWorkshopLength) {
+        expect(checkGoalBadges(p).map((b) => b.id).contains('xmas_workshop'),
+            i == kWorkshopLength - 1);
+      }
       expect(orderedIds, isNot(contains(lv.id)));
     }
-    expect(checkGoalBadges(p).map((b) => b.id), contains('xmas_workshop'));
+    expect(kChristmasLevels, hasLength(10));
+    expect(checkGoalBadges(p).map((b) => b.id), contains('xmas_northstar'));
+    expect(p.badges, contains('xmas_workshop'));
     expect(checkGoalBadges(p), isEmpty);
     expect(p.solvedCount, 0);
     expect(p.totalStars, 0);
