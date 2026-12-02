@@ -50,11 +50,13 @@ void main() {
       (tester) async {
     p.markSeen('floppa');
     p.markSeen('rich');
+    bool? completed;
     await tester.pumpWidget(MaterialApp(
         home: Builder(
             builder: (ctx) => Scaffold(
                 body: TextButton(
-                    onPressed: () => showCatNotices(ctx),
+                    onPressed: () async =>
+                        completed = await showCatNotices(ctx),
                     child: const Text('Avisos'))))));
     Future<void> settle() async {
       await tester.pump();
@@ -70,11 +72,13 @@ void main() {
     expect(pending(), ['rich']);
     await tester.binding.handlePopRoute();
     await settle();
+    expect(completed, isFalse);
     expect(pending(), ['rich']);
     await tester.tap(find.text('Avisos'));
     await settle();
     await tester.tap(find.text('¡Entendido!'));
     await settle();
+    expect(completed, isTrue);
     p.markSeen('rich');
     expect(pending(), isEmpty);
     expect(tester.takeException(), isNull);

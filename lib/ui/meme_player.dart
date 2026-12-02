@@ -48,7 +48,7 @@ class MemeBurst {
 
 /// A receipt is saved only after the player confirms this named card.
 /// Back, a reload, or an unsupported clip must not consume the notice.
-Future<void> showCatNotices(BuildContext context,
+Future<bool> showCatNotices(BuildContext context,
     {List<CatMeme>? cats, String? captionEs, String? captionEn}) async {
   final p = Progress.instance, profile = p.active?.id;
   final batch = (cats ?? p.pendingCatNotices)
@@ -59,7 +59,7 @@ Future<void> showCatNotices(BuildContext context,
     if (!context.mounted ||
         p.active?.id != profile ||
         ModalRoute.isCurrentOf(context) == false) {
-      return;
+      return false;
     }
     if (!p.needsCatNotice(cat.id)) continue;
     Cloud.instance.log('meme_shown', data: {'cat': cat.id, 'new': true});
@@ -91,10 +91,11 @@ Future<void> showCatNotices(BuildContext context,
         ],
       ),
     );
-    if (confirmed != true || p.active?.id != profile) return;
+    if (confirmed != true || p.active?.id != profile) return false;
     p.acknowledgeCat(cat.id);
     Cloud.instance.log('cat_notice_confirmed', data: {'cat': cat.id});
   }
+  return true;
 }
 
 class _BurstDialog extends StatefulWidget {

@@ -1178,7 +1178,7 @@ class _LevelScreenState extends State<LevelScreen>
       onNext: () => advance = true,
     );
     if (!mounted) return;
-    await showCatNotices(context);
+    final catsConfirmed = await showCatNotices(context);
     if (!mounted) return;
     if (hat && mounted) {
       await HatCelebration.show(context,
@@ -1234,7 +1234,10 @@ class _LevelScreenState extends State<LevelScreen>
       await ExpertScreen.show(context, expert);
       if (!mounted) return;
     }
-    if (advance && mounted && ModalRoute.isCurrentOf(context) == true) {
+    if (advance &&
+        catsConfirmed &&
+        mounted &&
+        ModalRoute.isCurrentOf(context) == true) {
       Navigator.pushReplacement(context, levelRoute(next!));
     }
   }
