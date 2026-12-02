@@ -117,7 +117,10 @@ class ChristmasLights extends StatelessWidget {
   final String? newLight;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: Progress.instance, builder: _buildLights);
+
+  Widget _buildLights(BuildContext context, Widget? _) {
     final solved = {
       for (final lv in kChristmasLevels)
         if (Progress.instance.levels[lv.id]?.solved == true) lv.id

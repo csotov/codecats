@@ -85,6 +85,20 @@ void main() {
     expect(find.byType(VideoPlayer), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('mounted workshop lights update immediately after a win',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!),
+      home: const ChristmasScreen(),
+    ));
+    expect(find.text('0 de 10 luces encendidas'), findsOneWidget);
+    Progress.instance.recordSolve('xmas1', 10, 3);
+    await tester.pump();
+    expect(find.text('1 de 10 luces encendidas'), findsOneWidget);
+    expect(find.byIcon(Icons.lightbulb), findsOneWidget);
+  });
   test(
       'Christmas lights award a medal once, independent of archived wins and campaign',
       () async {
