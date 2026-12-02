@@ -850,6 +850,7 @@ class _LevelScreenState extends State<LevelScreen>
               level: widget.level,
               examMode: widget.examMode,
               bonus: widget.bonus,
+              notebook: widget.notebook,
             ),
           ));
         },
