@@ -717,8 +717,99 @@ final List<CatBadge> kGoalBadges = [
       earned: (p) => p.goldenCards.length >= 5),
 ];
 
+const _bronze = [Color(0xFFD08A4E), Color(0xFF5A3210)];
+
+CatBadge _b(String id, String es, String en, String art, String goalEs,
+        String goalEn, bool Function(Progress p) earned) =>
+    CatBadge(
+        id: id,
+        nameEs: es,
+        nameEn: en,
+        art: art,
+        colors: _bronze,
+        goalEs: goalEs,
+        goalEn: goalEn,
+        earned: earned);
+
+int _notebookHats(Progress p) => p.levels.values
+    .where((lp) => lp.starMask & Progress.kNotebookHatBit != 0)
+    .length;
+
+/// Second album, in bronze: opens once every [kGoalBadges] medal is won.
+/// Most goals pay off replaying old levels for their Gorritos Gatunos.
+final List<CatBadge> kBronzeBadges = [
+  _b('b_hats25', 'Gorrito de bronce', 'Bronze cap', '🧢', 'Juntá 25 gorritos.',
+      'Collect 25 caps.', (p) => p.hats >= 25),
+  _b('b_hats50', 'Sombrerería', 'Hat shop', '🎩', 'Juntá 50 gorritos.',
+      'Collect 50 caps.', (p) => p.hats >= 50),
+  _b('b_hats100', 'Montaña de gorritos', 'Cap mountain', '⛰️',
+      'Juntá 100 gorritos.', 'Collect 100 caps.', (p) => p.hats >= 100),
+  _b(
+      'b_nb3',
+      'Cuaderno doble',
+      'Double notebook',
+      '📒',
+      'Ganá 3 gorritos dobles en el cuaderno de errores.',
+      'Win 3 double caps in the error notebook.',
+      (p) => _notebookHats(p) >= 3),
+  _b(
+      'b_nb10',
+      'Cazador de errores',
+      'Bug hunter',
+      '🐞',
+      'Ganá 10 gorritos dobles en el cuaderno de errores.',
+      'Win 10 double caps in the error notebook.',
+      (p) => _notebookHats(p) >= 10),
+  _b(
+      'b_master5',
+      'Repaso maestro',
+      'Review master',
+      '🔁',
+      'Completá los repasos de 5 niveles del cuaderno.',
+      'Finish the reviews of 5 notebook levels.',
+      (p) => p.levels.values.where((lp) => lp.reviewStage >= 3).length >= 5),
+  _b(
+      'b_golden10',
+      'Álbum dorado',
+      'Golden album',
+      '🃏',
+      'Juntá 10 cartas doradas.',
+      'Collect 10 golden cards.',
+      (p) => p.goldenCards.length >= 10),
+  _b(
+      'b_silver',
+      'Gorrito plateado',
+      'Silver cap',
+      '🥈',
+      'Fabricá un Gorrito plateado.',
+      'Make a Silver cap.',
+      (p) => p.hatMade[2] >= 1),
+  _b('b_solved150', 'Ciento cincuenta', 'One fifty', '150', 'Ganá 150 niveles.',
+      'Win 150 levels.', (p) => p.solvedCount >= 150),
+  _b('b_stars200', 'Lluvia de estrellas', 'Star shower', '⭐',
+      'Juntá 200 estrellas.', 'Collect 200 stars.', (p) => p.totalStars >= 200),
+  _b('b_stars400', 'Galaxia', 'Galaxy', '🌌', 'Juntá 400 estrellas.',
+      'Collect 400 stars.', (p) => p.totalStars >= 400),
+  _b('b_bosses15', 'Rey de los jefes', 'Boss king', '👑', 'Vencé a 15 jefes.',
+      'Beat 15 bosses.', (p) => _bosses(p) >= 15),
+  _b(
+      'b_cats75',
+      'Gatoteca de bronce',
+      'Bronze cat-dex',
+      '🐾',
+      'Juntá 75 gatos.',
+      'Collect 75 cats.',
+      (p) => p.unlockedCats.length >= 75),
+  _b('b_streak45', 'Constancia', 'Steady', '📅', 'Entrená 45 días seguidos.',
+      'Train 45 days in a row.', (p) => p.dayStreak >= 45),
+];
+
+/// The bronze album is open once every first-album medal is won.
+bool bronzeOpen(Progress p) =>
+    kGoalBadges.every((b) => p.badges.contains(b.id));
+
 CatBadge? badgeById(String id) {
-  for (final b in [...kShopBadges, ...kGoalBadges]) {
+  for (final b in [...kShopBadges, ...kGoalBadges, ...kBronzeBadges]) {
     if (b.id == id) return b;
   }
   return null;
@@ -726,7 +817,11 @@ CatBadge? badgeById(String id) {
 
 /// Award every goal badge the player has reached; returns the new ones.
 List<CatBadge> checkGoalBadges(Progress p) {
-  final ids =
-      p.awardBadges(kGoalBadges.where((b) => b.earned!(p)).map((b) => b.id));
+  final ids = [
+    ...p.awardBadges(kGoalBadges.where((b) => b.earned!(p)).map((b) => b.id)),
+    if (bronzeOpen(p))
+      ...p.awardBadges(
+          kBronzeBadges.where((b) => b.earned!(p)).map((b) => b.id)),
+  ];
   return [for (final id in ids) badgeById(id)!];
 }
