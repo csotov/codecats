@@ -19,26 +19,33 @@ class SantaHatOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!wearsSantaHat(catId)) return child;
-    return LayoutBuilder(builder: (context, box) {
-      final w = (box.maxWidth.isFinite ? box.maxWidth : 200) * 0.34;
-      return Stack(clipBehavior: Clip.none, children: [
-        child,
-        Positioned(
-          left: -w * 0.08,
-          top: -w * 0.12,
-          child: IgnorePointer(
-            child: Transform.rotate(
-              angle: -0.35,
-              child: CustomPaint(
-                key: const ValueKey('santa_hat'),
-                size: Size(w, w * 0.8),
-                painter: _HatPainter(),
+    // No LayoutBuilder: notices measure this clip's intrinsic size.
+    return Stack(clipBehavior: Clip.none, children: [
+      child,
+      Positioned.fill(
+        child: IgnorePointer(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.34,
+              child: FractionalTranslation(
+                translation: const Offset(-0.08, -0.15),
+                child: Transform.rotate(
+                  angle: -0.35,
+                  child: AspectRatio(
+                    aspectRatio: 1.25,
+                    child: CustomPaint(
+                      key: const ValueKey('santa_hat'),
+                      painter: _HatPainter(),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ]);
-    });
+      ),
+    ]);
   }
 }
 

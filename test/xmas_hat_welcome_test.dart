@@ -43,4 +43,18 @@ void main() {
     };
     expect(seen, {'nyan', 'oiia', 'banana'});
   });
+
+  testWidgets('overlay supports intrinsic sizing', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        home: Center(
+            child: IntrinsicWidth(
+                child: SantaHatOverlay(
+                    catId: 'nyan',
+                    child: SizedBox(
+                        width: 120,
+                        height: 120,
+                        child: ColoredBox(color: Colors.blue)))))));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(SantaHatOverlay)), const Size(120, 120));
+  });
 }
