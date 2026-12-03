@@ -1,9 +1,27 @@
 import 'package:codecats/data/challenges.dart';
 import 'package:codecats/data/worlds.dart';
+import 'package:codecats/l10n.dart';
 import 'package:codecats/services/progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('the Profe encourages three stars without recounting past attempts', () {
+    final l = L.instance;
+    final original = l.code;
+    addTearDown(() => l.setLang(original));
+    final level = levelById('w1l1')!;
+    for (final lang in ['es', 'en']) {
+      l.setLang(lang);
+      final lines = challengeHelp(level);
+      expect(lines.first, contains(l.pick('tres estrellas', 'three stars')));
+      expect(
+          lines.join(' '),
+          isNot(
+              matches(RegExp(r'veces|twice|\btimes\b', caseSensitive: false))));
+      expect(lines.last, contains(l.pick('Ejecutar', 'Run')));
+    }
+  });
+
   test('challenge grows with the worlds', () {
     final w1 = levelById('w1l1')!;
     expect(challengeOf(w1), ChallengeKind.fewFights);

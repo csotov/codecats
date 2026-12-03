@@ -87,9 +87,8 @@ List<String> challengeHelp(Level level) {
   final bo = complexityOf(level).notation;
   final k = challengeOf(level);
   return [
-    l.pick(
-        'Ganaste, ¡bien! Pero la tercera estrella se te escapó dos veces. Te ayudo:',
-        'You won, nice! But the third star escaped twice. Let me help:'),
+    l.pick('¡Resolviste el problema! Vamos por las tres estrellas.',
+        'You solved the problem! Let’s go for all three stars.'),
     if (k != ChallengeKind.bigO)
       l.pick(
           'Antes de combatir, tocá "Ejecutar" con los ejemplos y con un caso tuyo raro (el más chico, el más grande). Los campeones prueban más de lo que envían.',
