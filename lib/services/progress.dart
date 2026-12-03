@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'cloud.dart';
 
 import '../data/cats.dart';
+import '../data/christmas.dart';
 import '../data/halloween.dart';
 import '../data/worlds.dart';
 import '../models.dart';
@@ -1610,6 +1611,7 @@ class Progress extends ChangeNotifier {
     CatTrigger.allStarsW1,
     CatTrigger.rankGold,
     CatTrigger.rankIoi,
+    CatTrigger.christmasN,
   };
 
   List<CatMeme> checkCatUnlocks({bool milestonesOnly = false}) {
@@ -1736,6 +1738,11 @@ class Progress extends ChangeNotifier {
         return false;
       case CatTrigger.halloweenN:
         return false;
+      case CatTrigger.christmasN:
+        return kChristmasLevels
+                .where((lv) => levels[lv.id]?.solved == true)
+                .length >=
+            need;
     }
   }
 

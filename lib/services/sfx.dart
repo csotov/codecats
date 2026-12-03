@@ -1,16 +1,18 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'season.dart';
 import 'songs.dart';
 import 'music_out_io.dart' if (dart.library.js_interop) 'music_out_web.dart';
 
 /// Tiny synthesized sound effects & music — no audio assets needed.
 /// Everything is rendered to WAV in memory: a victory arpeggio plus
 /// two loopable chiptune tracks (menu: calm; battle: driving).
-enum _Track { menu, battle, boss, level, spooky, cozy, focus, exam }
+enum _Track { menu, battle, boss, level, carol, spooky, cozy, focus, exam }
 
 class Sfx {
   Sfx._();
@@ -100,8 +102,13 @@ class Sfx {
       ? _Track.boss
       : n.startsWith('lv:')
           ? _Track.level
-          : _Track.values
-              .firstWhere((t) => t.name == n, orElse: () => _Track.menu);
+          : n.startsWith('carol:')
+              ? (() {
+                  _carolKey = n.substring(6);
+                  return _Track.carol;
+                })()
+              : _Track.values
+                  .firstWhere((t) => t.name == n, orElse: () => _Track.menu);
 
   /// Menu loop: Am–F–C–G at 92 bpm, soft arpeggios.
   static Future<void> menu() => _play(_Track.menu);
@@ -126,6 +133,16 @@ class Sfx {
   }
 
   static String _levelKey = 'w1:0';
+
+  /// Christmas event: a different public-domain carol for the Taller
+  /// (`taller`) and for each non-boss level ([kCarols]).
+  static Future<void> carol(String key) {
+    _carolKey = key;
+    return _play(_Track.carol);
+  }
+
+  static String _carolKey = 'taller';
+  static final _carolWavs = <String, Uint8List>{};
   static final _levelWavs = <String, Uint8List>{};
 
   /// World key (`w1`…`w15`, `hw`) → meme song name, for credits/tooltips.
@@ -161,10 +178,50 @@ class Sfx {
   /// Exam training (Olimpiada Nacional event): calm, jazzy study loop.
   static Future<void> exam() => _play(_Track.exam);
 
+  /// Clock for the Christmas season; tests can move it.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
+  /// Key of the track that is (or would be) playing.
+  @visibleForTesting
+  static String get currentTrack => _track;
+
+  /// During the Christmas season every song is a carol: menus and calm
+  /// screens get fixed ones, world levels rotate through all of them and
+  /// every boss sings the Christmas boss song.
+  static _Track _seasonal(_Track t) {
+    if (!isChristmasSeason(clock())) return t;
+    switch (t) {
+      case _Track.carol:
+        return t;
+      case _Track.boss:
+        _bossFile = 'boss_xmas.mp3';
+        return t;
+      case _Track.level:
+        final keys = kCarols.keys.toList();
+        _carolKey = keys[
+            _levelKey.codeUnits.fold<int>(0, (a, c) => a * 31 + c) %
+                keys.length];
+        return _Track.carol;
+      default:
+        _carolKey = const {
+              _Track.battle: 'xmas1',
+              _Track.spooky: 'xmas7',
+              _Track.cozy: 'xmas3',
+              _Track.focus: 'xmas9',
+              _Track.exam: 'xmas4',
+            }[t] ??
+            'taller';
+        return _Track.carol;
+    }
+  }
+
   static Future<void> _play(_Track t) async {
+    t = _seasonal(t);
     final key = switch (t) {
       _Track.boss => 'boss:$_bossFile',
       _Track.level => 'lv:$_levelKey',
+      _Track.carol => 'carol:$_carolKey',
       _ => t.name,
     };
     if (_track == key) return;
@@ -183,6 +240,12 @@ class Sfx {
             key,
             () => _levelWavs[k] ??=
                 synthWorldSong(parts[0], int.parse(parts[1])));
+        if (_holds > 0) _music.pause();
+        return;
+      }
+      if (t == _Track.carol) {
+        final k = _carolKey;
+        await _music.playWav(key, () => _carolWavs[k] ??= synthCarol(k));
         if (_holds > 0) _music.pause();
         return;
       }

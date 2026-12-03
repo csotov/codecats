@@ -267,3 +267,177 @@ Uint8List _wav(Float32List samples) {
   }
   return pcm.buffer.asUint8List();
 }
+
+/// Public-domain Christmas carols for the Christmas event: one per
+/// non-boss level plus the Taller screen. Each melody is written as
+/// `note:beats` tokens (R = rest); the arrangement adds a bass, a
+/// glockenspiel echo and sleigh bells.
+class Carol {
+  final String nameEs, nameEn;
+  final double bpm;
+  final int tonic; // midi pitch of the key's root
+  final bool minor;
+  final String melody;
+  const Carol(this.nameEs, this.nameEn, this.bpm, this.tonic, this.melody,
+      {this.minor = false});
+}
+
+const kCarols = <String, Carol>{
+  'taller': Carol(
+      'Cascabeles (Jingle Bells)',
+      'Jingle Bells',
+      150,
+      60,
+      'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 '
+          'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 '
+          'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 '
+          'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4'),
+  'xmas1': Carol(
+      'Les deseamos feliz Navidad',
+      'We Wish You a Merry Christmas',
+      132,
+      67,
+      'D4:1 G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 E4:1 C4:1 E4:1 A4:1 A4:.5 B4:.5 A4:.5 G4:.5 '
+          'F#4:1 D4:1 D4:1 B4:1 B4:.5 C5:.5 B4:.5 A4:.5 G4:1 E4:1 D4:.5 D4:.5 E4:1 A4:1 F#4:1 G4:2 R:1'),
+  'xmas2': Carol(
+      'Adornen los salones',
+      'Deck the Halls',
+      140,
+      60,
+      'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 R:2 '
+          'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 R:2'),
+  'xmas3': Carol(
+      'Noche de paz',
+      'Silent Night',
+      96,
+      60,
+      'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 '
+          'A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 '
+          'A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 '
+          'D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:6'),
+  'xmas4': Carol(
+      'Oh, árbol de Navidad',
+      'O Christmas Tree',
+      112,
+      67,
+      'D4:1 G4:.75 G4:.25 G4:1.5 A4:.5 B4:.75 B4:.25 B4:1.5 B4:.5 A4:.5 B4:.5 C5:1 F#4:1 A4:1 G4:2 R:1 '
+          'D5:.5 D5:.5 B4:.5 E5:1.5 D5:.5 D5:.5 C5:.5 C5:1.5 C5:.5 C5:.5 A4:.5 D5:1.5 C5:.5 C5:.5 B4:.5 B4:2 R:1'),
+  'xmas6': Carol(
+    'Al mundo paz',
+    'Joy to the World',
+    120,
+    72,
+    'C5:2 B4:1.5 A4:.5 G4:3 F4:1 E4:2 D4:2 C4:3 G4:1 A4:3 A4:1 B4:3 B4:1 C5:6 R:2 '
+        'C5:1 C5:1 B4:1 A4:1 G4:1 G4:1.5 F4:.5 E4:1 C5:1 C5:1 B4:1 A4:1 G4:1 G4:1.5 F4:.5 E4:1 '
+        'E4:1 E4:1 E4:1 E4:.5 F4:.5 G4:3 F4:.5 E4:.5 D4:1 D4:1 D4:1 D4:.5 E4:.5 F4:3 E4:.5 D4:.5 '
+        'C4:1 C5:2 A4:1 G4:1.5 F4:.5 E4:1 F4:1 E4:2 D4:2 C4:4',
+  ),
+  'xmas7': Carol(
+      'Dios les dé descanso, caballeros',
+      'God Rest Ye Merry Gentlemen',
+      132,
+      64,
+      'E4:1 E4:1 B4:1 B4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 E4:1 F#4:1 G4:1 A4:1 B4:3 '
+          'E4:1 E4:1 B4:1 B4:1 A4:1 G4:1 F#4:1 E4:1 D4:1 E4:1 F#4:1 G4:1 A4:1 B4:3 '
+          'B4:1 C5:1 A4:1 B4:1 C5:1 D5:1 E5:1 B4:1 A4:1 G4:1 E4:1 F#4:1 G4:2 F#4:1 G4:1 A4:2 '
+          'B4:1 C5:1 B4:1 A4:1 G4:1 F#4:1 E4:3 R:1',
+      minor: true),
+  'xmas8': Carol(
+      'Arriba en el tejado',
+      'Up on the Housetop',
+      128,
+      60,
+      'G4:1 G4:.5 A4:.5 G4:1 E4:1 C4:1 E4:1 G4:2 A4:1 A4:.5 A4:.5 G4:1 E4:1 D4:3 R:1 '
+          'G4:1 G4:.5 A4:.5 G4:1 E4:1 C4:1 E4:1 G4:2 A4:1 G4:.5 F4:.5 E4:1 D4:1 C4:3 R:1 '
+          'F4:1 F4:1 A4:2 G4:1 G4:1 E4:2 D4:1 G4:1 E4:1 C4:1 D4:1 G4:1 G4:2 '
+          'C5:1 B4:1 A4:1 G4:1 E4:1 C4:1 E4:1 G4:1 A4:1 G4:.5 F4:.5 E4:1 D4:1 C4:4'),
+  'xmas9': Carol(
+      'La primera Navidad',
+      'The First Noel',
+      116,
+      60,
+      'E4:.5 D4:.5 C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 '
+          'A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:2 '
+          'E4:.5 D4:.5 C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 C5:.5 B4:.5 A4:2 A4:1 G4:3 '
+          'C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:3 R:1'),
+};
+
+/// Which carol plays at [key] (`taller` or a Christmas level id); boss
+/// levels keep their own song.
+Carol carolFor(String key) => kCarols[key] ?? kCarols['taller']!;
+
+int _midi(String n) {
+  const names = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11};
+  var pc = names[n[0]]!;
+  var i = 1;
+  if (n[i] == '#') {
+    pc++;
+    i++;
+  }
+  return 12 * (int.parse(n.substring(i)) + 1) + pc;
+}
+
+/// Parses a carol's melody into (midi or null for rests, beats).
+List<(int?, double)> carolNotes(Carol c) => [
+      for (final tok in c.melody.split(' ').where((t) => t.isNotEmpty))
+        (
+          tok.startsWith('R') ? null : _midi(tok.split(':')[0]),
+          double.parse(tok.split(':')[1]),
+        ),
+    ];
+
+Uint8List synthCarol(String key) {
+  final c = carolFor(key);
+  final notes = carolNotes(c);
+  final beat = 60.0 / c.bpm;
+  final beats = notes.fold<double>(0, (a, n) => a + n.$2);
+  final out = Float32List((beats * beat * _sr).round() + 1);
+  final rnd = math.Random(key.codeUnits.fold<int>(11, (a, x) => a * 31 + x));
+  // Bass: I, IV or V depending on the melody note heard on each beat.
+  int rootFor(int? m) {
+    if (m == null) return c.tonic;
+    final d = (m - c.tonic) % 12;
+    if (const [0, 3, 4].contains(d)) return c.tonic;
+    if (const [5, 8, 9].contains(d)) return c.tonic + 5;
+    return c.tonic + 7;
+  }
+
+  var t = 0.0;
+  int? heard;
+  var nextBeat = 0.0;
+  for (final (m, b) in notes) {
+    final start = t * beat;
+    if (m != null) {
+      _note(out, start, b * beat * 0.92, _f(m + 12), 0.13,
+          square: 0.3, decay: 1.6, vibrato: b >= 2 ? 0.004 : 0);
+      // Glockenspiel sparkle an octave up, quieter.
+      _note(out, start, math.min(b, 1) * beat, _f(m + 24), 0.035,
+          square: 0, decay: 5);
+      heard = m;
+    }
+    final end = t + b;
+    while (nextBeat < end - 1e-6) {
+      final root = rootFor(heard) % 12 + 36;
+      final bs = nextBeat * beat;
+      _note(out, bs, beat * 0.8, _f(root), 0.2, square: 0, decay: 2.5);
+      _note(out, bs + beat / 2, beat * 0.35, _f(root + 12 + 7), 0.05,
+          square: 0);
+      // Sleigh bells on every eighth.
+      for (var e = 0; e < 2; e++) {
+        final st = ((bs + e * beat / 2) * _sr).round();
+        final g = e == 0 ? 0.045 : 0.028;
+        for (var i = 0; i < 900 && st + i < out.length; i++) {
+          final shimmer = math.sin(2 * math.pi * 7200 * i / _sr);
+          out[st + i] += (rnd.nextDouble() * 2 - 1) *
+              (0.6 + 0.4 * shimmer) *
+              math.exp(-i / 260) *
+              g;
+        }
+      }
+      nextBeat += 1;
+    }
+    t = end;
+  }
+  _echo(out, beat * 0.75, 0.18);
+  return _wav(out);
+}

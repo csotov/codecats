@@ -24,7 +24,7 @@ class _ChristmasScreenState extends State<ChristmasScreen> {
   @override
   void initState() {
     super.initState();
-    Sfx.cozy();
+    Sfx.carol('taller');
   }
 
   @override

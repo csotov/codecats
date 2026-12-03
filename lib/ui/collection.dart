@@ -58,6 +58,7 @@ Level? catTargetLevel(CatMeme cat) {
     case CatTrigger.always:
     case CatTrigger.coinsN:
     case CatTrigger.halloweenN:
+    case CatTrigger.christmasN:
     case CatTrigger.earlyBird:
     case CatTrigger.fail:
       return null;
