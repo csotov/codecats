@@ -894,7 +894,8 @@ class Progress extends ChangeNotifier {
 
   void _mergeFrom(Map<String, dynamic> d) {
     xp = math.max(xp, (d['xp'] as num?)?.toInt() ?? 0);
-    coins = math.max(coins, (d['mc'] as num?)?.toInt() ?? 0);
+    var localCoins = coins, remoteCoins = (d['mc'] as num?)?.toInt() ?? 0;
+    final remoteTopUps = <String>{};
     // A streak only makes sense next to the day it was counted on.
     final rd = d['rd'] as String? ?? '';
     final dsk = (d['dsk'] as num?)?.toInt() ?? 0;
@@ -959,6 +960,12 @@ class Progress extends ChangeNotifier {
       lv.forEach((k, v) {
         final r = LevelProgress.fromJson(Map<String, dynamic>.from(v as Map));
         final p = of(k as String);
+        if (r.starMask & _notebookTopUpBit != 0) {
+          remoteTopUps.add(k);
+          if (p.starMask & _notebookTopUpBit == 0) {
+            localCoins += _notebookTopUpCoins;
+          }
+        }
         p.solved = p.solved || r.solved;
         p.stars = math.max(p.stars, r.stars);
         p.attempts = math.max(p.attempts, r.attempts);
@@ -973,6 +980,14 @@ class Progress extends ChangeNotifier {
         }
       });
     }
+    // Compare purses only after crediting receipts missing on each device.
+    for (final e in levels.entries) {
+      if (e.value.starMask & _notebookTopUpBit != 0 &&
+          !remoteTopUps.contains(e.key)) {
+        remoteCoins += _notebookTopUpCoins;
+      }
+    }
+    coins = d['mc'] is num ? math.max(localCoins, remoteCoins) : localCoins;
   }
 
   Future<void> _save() async {
@@ -1583,6 +1598,7 @@ class Progress extends ChangeNotifier {
   static const kNotebookHatBit = 16;
   static const _notebookTopUpBit = 32;
   static const kNotebookBonusHats = 5;
+  static const _notebookTopUpCoins = (kNotebookBonusHats - 1) * kHatCoins;
 
   /// Older receipts paid one extra cap. Complete them once on the map.
   int claimNotebookTopUp() {

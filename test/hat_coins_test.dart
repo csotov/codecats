@@ -76,6 +76,32 @@ void main() {
     expect(pr.coins, before + 8 * Progress.kHatCoins);
   });
 
+  test('merging a notebook top-up with a larger purse preserves its coins',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    final old = {
+      'lv': {
+        'w1l1': {'sm': 24}
+      },
+      'mc': 100
+    };
+    p.mergeSnapshotForTest(old);
+    expect(p.claimNotebookTopUp(), 4);
+    final paid = p.toSnapshot();
+    final rich = {...old, 'mc': 500};
+    p.mergeSnapshotForTest(rich);
+    expect(p.coins, 520);
+    await p.reset();
+    p.mergeSnapshotForTest(rich);
+    p.mergeSnapshotForTest(paid);
+    p.mergeSnapshotForTest(paid);
+    expect(p.coins, 520);
+    expect(p.claimNotebookTopUp(), 0);
+  });
+
   test('5 caps trade for one of the next tier', () async {
     SharedPreferences.setMockInitialValues({});
     final pr = Progress.instance;
