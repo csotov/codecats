@@ -523,6 +523,7 @@ class _LevelScreenState extends State<LevelScreen>
     });
     // Clips this level may show: welcome, fail, victory, encouragement,
     // plus the next unseen cats. Fetched now so they play without lag.
+    if (_welcomeCat != null) MemeBurst.warm([_welcomeCat]);
     MemeBurst.warm(
       Progress.instance.collectionCats
           .where(
@@ -628,7 +629,7 @@ class _LevelScreenState extends State<LevelScreen>
     }
     if (!_welcomeShown) {
       _welcomeShown = true;
-      final v = _cat('vibing');
+      final v = _welcomeCat;
       if (v != null && mounted) MemeBurst.show(context, v);
     }
     _lastActivity = DateTime.now();
@@ -1581,6 +1582,10 @@ class _LevelScreenState extends State<LevelScreen>
     if (pool.isEmpty) return null;
     return pool[math.Random().nextInt(pool.length)];
   }
+
+  /// The welcome clip: a random cat he has already won (any starter cat
+  /// before the first one).
+  late final CatMeme? _welcomeCat = welcomeCat(Progress.instance);
 
   /// Owned cats, plus starter ('always') cats that are free to show.
   CatMeme? _cat(String id) {
@@ -2721,4 +2726,20 @@ bool autoRemoteJudge(Level level) {
   if (RegExp(r'^u[be]\d').hasMatch(level.id)) return true;
   final m = RegExp(r'^w(\d+)l').firstMatch(level.id);
   return m != null && int.parse(m.group(1)!) >= 6;
+}
+
+/// Random owned cat for the level's welcome burst; `vibing` until the
+/// first one is won.
+CatMeme? welcomeCat(Progress p, [math.Random? rng]) {
+  final won = [
+    for (final c in p.collectionCats)
+      if (p.unlockedCats.contains(c.id)) c
+  ];
+  if (won.isEmpty) {
+    for (final c in kCats) {
+      if (c.id == 'vibing') return c;
+    }
+    return null;
+  }
+  return won[(rng ?? math.Random()).nextInt(won.length)];
 }

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:codecats/data/cats.dart';
 import 'package:codecats/data/christmas.dart';
+import 'package:codecats/services/sfx.dart';
 import 'package:codecats/services/songs.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,5 +37,25 @@ void main() {
       expect(File(c.file).existsSync(), isTrue, reason: c.file);
       expect(c.need, inInclusiveRange(1, kChristmasLevels.length));
     }
+  });
+
+  test('in the Christmas season every screen plays a carol', () async {
+    Sfx.clock = () => DateTime(2026, 12, 2);
+    addTearDown(() => Sfx.clock = DateTime.now);
+    await Sfx.menu();
+    expect(Sfx.currentTrack, 'carol:taller');
+    await Sfx.battle();
+    expect(Sfx.currentTrack, startsWith('carol:'));
+    await Sfx.cozy();
+    expect(Sfx.currentTrack, startsWith('carol:'));
+    await Sfx.level('w14', 2);
+    expect(Sfx.currentTrack, startsWith('carol:'));
+    await Sfx.boss('w3');
+    expect(Sfx.currentTrack, 'boss:boss_xmas.mp3');
+    Sfx.clock = () => DateTime(2027, 2, 1);
+    await Sfx.menu();
+    expect(Sfx.currentTrack, 'menu');
+    await Sfx.boss('w3');
+    expect(Sfx.currentTrack, 'boss:boss_w3.mp3');
   });
 }

@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'season.dart';
 import 'songs.dart';
 import 'music_out_io.dart' if (dart.library.js_interop) 'music_out_web.dart';
 
@@ -176,7 +178,46 @@ class Sfx {
   /// Exam training (Olimpiada Nacional event): calm, jazzy study loop.
   static Future<void> exam() => _play(_Track.exam);
 
+  /// Clock for the Christmas season; tests can move it.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
+  /// Key of the track that is (or would be) playing.
+  @visibleForTesting
+  static String get currentTrack => _track;
+
+  /// During the Christmas season every song is a carol: menus and calm
+  /// screens get fixed ones, world levels rotate through all of them and
+  /// every boss sings the Christmas boss song.
+  static _Track _seasonal(_Track t) {
+    if (!isChristmasSeason(clock())) return t;
+    switch (t) {
+      case _Track.carol:
+        return t;
+      case _Track.boss:
+        _bossFile = 'boss_xmas.mp3';
+        return t;
+      case _Track.level:
+        final keys = kCarols.keys.toList();
+        _carolKey = keys[
+            _levelKey.codeUnits.fold<int>(0, (a, c) => a * 31 + c) %
+                keys.length];
+        return _Track.carol;
+      default:
+        _carolKey = const {
+              _Track.battle: 'xmas1',
+              _Track.spooky: 'xmas7',
+              _Track.cozy: 'xmas3',
+              _Track.focus: 'xmas9',
+              _Track.exam: 'xmas4',
+            }[t] ??
+            'taller';
+        return _Track.carol;
+    }
+  }
+
   static Future<void> _play(_Track t) async {
+    t = _seasonal(t);
     final key = switch (t) {
       _Track.boss => 'boss:$_bossFile',
       _Track.level => 'lv:$_levelKey',

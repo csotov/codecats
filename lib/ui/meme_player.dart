@@ -10,6 +10,7 @@ import '../services/progress.dart';
 import '../services/prefetch_io.dart'
     if (dart.library.js_interop) '../services/prefetch_web.dart';
 import '../services/sfx.dart';
+import 'santa_hat.dart';
 import 'theme.dart';
 
 /// Full-screen "brainrot burst": a cat-meme clip plays once with its
@@ -232,35 +233,38 @@ class _BurstDialogState extends State<_BurstDialog>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: side,
-                    height: side,
-                    decoration: BoxDecoration(
-                      color: AppTheme.bgAlt,
-                      borderRadius: BorderRadius.circular(22),
-                      border:
-                          Border.all(color: widget.cat.rarity.color, width: 3),
-                      boxShadow: [
-                        BoxShadow(
-                            color: widget.cat.rarity.color
-                                .withValues(alpha: 0.5),
-                            blurRadius: 30,
-                            spreadRadius: 2),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: _ready && _vc != null
-                        ? FittedBox(
-                            fit: BoxFit.cover,
-                            child: SizedBox(
-                              width: _vc!.value.size.width,
-                              height: _vc!.value.size.height,
-                              child: VideoPlayer(_vc!),
-                            ),
-                          )
-                        : const Center(
-                            child: CircularProgressIndicator(strokeWidth: 2)),
-                  ),
+                  SantaHatOverlay(
+                      catId: widget.cat.id,
+                      child: Container(
+                        width: side,
+                        height: side,
+                        decoration: BoxDecoration(
+                          color: AppTheme.bgAlt,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                              color: widget.cat.rarity.color, width: 3),
+                          boxShadow: [
+                            BoxShadow(
+                                color: widget.cat.rarity.color
+                                    .withValues(alpha: 0.5),
+                                blurRadius: 30,
+                                spreadRadius: 2),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: _ready && _vc != null
+                            ? FittedBox(
+                                fit: BoxFit.cover,
+                                child: SizedBox(
+                                  width: _vc!.value.size.width,
+                                  height: _vc!.value.size.height,
+                                  child: VideoPlayer(_vc!),
+                                ),
+                              )
+                            : const Center(
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2)),
+                      )),
                   const SizedBox(height: 14),
                   Container(
                     padding:
@@ -345,16 +349,18 @@ class _MemeTileState extends State<MemeTile> {
                   ? Icon(Icons.pets, color: widget.cat.rarity.color, size: 48)
                   : const CircularProgressIndicator(strokeWidth: 2)));
     }
-    return SizedBox(
-      height: widget.height,
-      child: FittedBox(
-        fit: BoxFit.cover,
+    return SantaHatOverlay(
+        catId: widget.cat.id,
         child: SizedBox(
-          width: _vc!.value.size.width,
-          height: _vc!.value.size.height,
-          child: VideoPlayer(_vc!),
-        ),
-      ),
-    );
+          height: widget.height,
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: _vc!.value.size.width,
+              height: _vc!.value.size.height,
+              child: VideoPlayer(_vc!),
+            ),
+          ),
+        ));
   }
 }
