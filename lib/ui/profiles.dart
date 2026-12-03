@@ -141,7 +141,7 @@ class _ProfilePickerState extends State<ProfilePicker> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: e == _emoji
-                        ? AppTheme.accent.withOpacity(0.25)
+                        ? AppTheme.accent.withValues(alpha: 0.25)
                         : AppTheme.bgAlt,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(

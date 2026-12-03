@@ -1475,14 +1475,14 @@ class _MapScreenState extends State<MapScreen> {
                 worldMood(world.id) == WorldMood.water ? 34 : 14),
             border: Border.all(
               color: p.solved
-                  ? AppTheme.good.withOpacity(0.6)
+                  ? AppTheme.good.withValues(alpha: 0.6)
                   : unlocked
                       ? (p.attempts > 0
-                          ? AppTheme.bad.withOpacity(0.8)
+                          ? AppTheme.bad.withValues(alpha: 0.8)
                           : level.boss
                               ? AppTheme.accent2
                               : AppTheme.cardEdge)
-                      : AppTheme.cardEdge.withOpacity(0.4),
+                      : AppTheme.cardEdge.withValues(alpha: 0.4),
               width: level.boss || (unlocked && p.attempts > 0) ? 1.6 : 1,
             ),
           ),
@@ -1516,7 +1516,7 @@ class _MapScreenState extends State<MapScreen> {
                         : Icons.sports_esports_outlined,
                 size: 22,
                 color: !unlocked
-                    ? AppTheme.textLo.withOpacity(0.4)
+                    ? AppTheme.textLo.withValues(alpha: 0.4)
                     : p.solved
                         ? AppTheme.good
                         : AppTheme.accent,

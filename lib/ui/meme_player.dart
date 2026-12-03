@@ -36,7 +36,7 @@ class MemeBurst {
     return showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.55),
+      barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (_) => _BurstDialog(
           cat: cat,
           capEs: captionEs,
@@ -242,7 +242,8 @@ class _BurstDialogState extends State<_BurstDialog>
                           Border.all(color: widget.cat.rarity.color, width: 3),
                       boxShadow: [
                         BoxShadow(
-                            color: widget.cat.rarity.color.withOpacity(0.5),
+                            color: widget.cat.rarity.color
+                                .withValues(alpha: 0.5),
                             blurRadius: 30,
                             spreadRadius: 2),
                       ],
