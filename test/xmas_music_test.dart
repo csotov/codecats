@@ -71,8 +71,8 @@ void main() {
         await Sfx.boss(level.id);
         final key = Sfx.currentTrack;
         if (festive) {
-          expect(key, startsWith('carol:'), reason: level.id);
-          final carol = kCarols[key.substring(6)]!;
+          expect(key, startsWith('bossCarol:'), reason: level.id);
+          final carol = kCarols[key.split(':').last]!;
           expect(songs.add(carol.nameEn), isTrue, reason: level.id);
         } else {
           expect(key, 'boss:boss_$world.mp3');
@@ -92,5 +92,17 @@ void main() {
       }
       expect(songs.length, kWorlds.length + 3);
     }
+  });
+
+  test('approaching a boss from the same carol switches to a combat mix',
+      () async {
+    Sfx.clock = () => DateTime(2026, 12, 2);
+    addTearDown(() => Sfx.clock = DateTime.now);
+    await Sfx.battle();
+    expect(Sfx.currentTrack, 'carol:xmas1');
+    await Sfx.boss(kWorlds.first.levels.firstWhere((l) => l.boss).id);
+    expect(Sfx.currentTrack, 'bossCarol:xmas1');
+    expect(synthCarol('xmas1', boss: true).length,
+        lessThan(synthCarol('xmas1').length));
   });
 }

@@ -437,10 +437,10 @@ List<(int?, double)> carolNotes(Carol c) => [
         ),
     ];
 
-Uint8List synthCarol(String key) {
+Uint8List synthCarol(String key, {bool boss = false}) {
   final c = carolFor(key);
   final notes = carolNotes(c);
-  final beat = 60.0 / c.bpm;
+  final beat = 60.0 / (c.bpm * (boss ? 1.15 : 1));
   final beats = notes.fold<double>(0, (a, n) => a + n.$2);
   final out = Float32List((beats * beat * _sr).round() + 1);
   final rnd = math.Random(key.codeUnits.fold<int>(11, (a, x) => a * 31 + x));
@@ -470,6 +470,12 @@ Uint8List synthCarol(String key) {
     while (nextBeat < end - 1e-6) {
       final root = rootFor(heard) % 12 + 36;
       final bs = nextBeat * beat;
+      if (boss) {
+        // Punch on the downbeat and an answering octave on the offbeat.
+        _note(out, bs, beat * .36, _f(root - 12), .34, square: .45, decay: 12);
+        _note(out, bs + beat / 2, beat * .27, _f(root + 12), .16,
+            square: .2, decay: 7);
+      }
       _note(out, bs, beat * 0.8, _f(root), 0.2, square: 0, decay: 2.5);
       _note(out, bs + beat / 2, beat * 0.35, _f(root + 12 + 7), 0.05,
           square: 0);
