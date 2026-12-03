@@ -1219,7 +1219,11 @@ class _LevelScreenState extends State<LevelScreen>
       ]);
       if (!mounted) return;
     }
-    if (!challenge && _challengeMisses == 2 && mounted && !widget.examMode) {
+    if (!challenge &&
+        _challengeMisses == 2 &&
+        lpWin.stars < 3 &&
+        mounted &&
+        !widget.examMode) {
       await ProfessorDialog.show(context, challengeHelp(widget.level));
       if (!mounted) return;
     }
