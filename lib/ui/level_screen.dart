@@ -1408,7 +1408,8 @@ class _LevelScreenState extends State<LevelScreen>
 
   /// "¿Qué hace tu código?": pick the sentence that describes it (3–4
   /// text options) or, if he prefers, write how he reasoned.
-  Future<_QuizResult> _reasonQuiz(ProblemText pt) async {
+  Future<_QuizResult> _reasonQuiz(ProblemText pt,
+      {bool afterWriting = false}) async {
     const write = '\u0000write';
     final right = pt.opts.first;
     final opts = [...pt.opts]..shuffle();
@@ -1444,16 +1445,19 @@ class _LevelScreenState extends State<LevelScreen>
                       ),
                     ),
                   ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Tooltip(
-                    message: 'Escribir con tus palabras cómo lo pensaste',
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(c, write),
-                      child: const Text('✍️ Prefiero escribirlo'),
+                if (!afterWriting)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Tooltip(
+                      message: 'Escribir con tus palabras cómo lo pensaste',
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(c, write),
+                        child: Text(widget.notebook
+                            ? '✍️ Escribir primero, elegir después'
+                            : '✍️ Prefiero escribirlo'),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -1464,6 +1468,12 @@ class _LevelScreenState extends State<LevelScreen>
     if (pick == write) {
       final text = await _writeReasoning();
       if (!mounted) return _QuizResult.skipped;
+      if (widget.notebook) {
+        if (text == null) return _QuizResult.skipped;
+        Cloud.instance.log('habit_reasoning',
+            levelId: widget.level.id, data: {'len': text.length});
+        return _reasonQuiz(pt, afterWriting: true);
+      }
       final ok = text != null;
       Cloud.instance.log('habit_quiz', levelId: widget.level.id, data: {
         'ok': ok,
