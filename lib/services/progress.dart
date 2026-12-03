@@ -895,7 +895,6 @@ class Progress extends ChangeNotifier {
   void _mergeFrom(Map<String, dynamic> d) {
     xp = math.max(xp, (d['xp'] as num?)?.toInt() ?? 0);
     var localCoins = coins, remoteCoins = (d['mc'] as num?)?.toInt() ?? 0;
-    final remoteTopUps = <String>{};
     // A streak only makes sense next to the day it was counted on.
     final rd = d['rd'] as String? ?? '';
     final dsk = (d['dsk'] as num?)?.toInt() ?? 0;
@@ -960,11 +959,13 @@ class Progress extends ChangeNotifier {
       lv.forEach((k, v) {
         final r = LevelProgress.fromJson(Map<String, dynamic>.from(v as Map));
         final p = of(k as String);
-        if (r.starMask & _notebookTopUpBit != 0) {
-          remoteTopUps.add(k);
-          if (p.starMask & _notebookTopUpBit == 0) {
-            localCoins += _notebookTopUpCoins;
-          }
+        // Only an actual legacy receipt is owed the migration. A new
+        // device without that receipt must not re-credit spent coins.
+        if (_needsNotebookTopUp(p) && r.starMask & _notebookTopUpBit != 0) {
+          localCoins += _notebookTopUpCoins;
+        } else if (_needsNotebookTopUp(r) &&
+            p.starMask & _notebookTopUpBit != 0) {
+          remoteCoins += _notebookTopUpCoins;
         }
         p.solved = p.solved || r.solved;
         p.stars = math.max(p.stars, r.stars);
@@ -979,13 +980,6 @@ class Progress extends ChangeNotifier {
           p.addWin(w['c'] as String, blocksJson: w['b'] as List<dynamic>?);
         }
       });
-    }
-    // Compare purses only after crediting receipts missing on each device.
-    for (final e in levels.entries) {
-      if (e.value.starMask & _notebookTopUpBit != 0 &&
-          !remoteTopUps.contains(e.key)) {
-        remoteCoins += _notebookTopUpCoins;
-      }
     }
     coins = d['mc'] is num ? math.max(localCoins, remoteCoins) : localCoins;
   }
@@ -1600,14 +1594,14 @@ class Progress extends ChangeNotifier {
   static const kNotebookBonusHats = 5;
   static const _notebookTopUpCoins = (kNotebookBonusHats - 1) * kHatCoins;
 
+  static bool _needsNotebookTopUp(LevelProgress p) =>
+      p.starMask & kNotebookHatBit != 0 && p.starMask & _notebookTopUpBit == 0;
+
   /// Older receipts paid one extra cap. Complete them once on the map.
   int claimNotebookTopUp() {
     var n = 0;
     for (final p in levels.values) {
-      if (p.starMask & kNotebookHatBit == 0 ||
-          p.starMask & _notebookTopUpBit != 0) {
-        continue;
-      }
+      if (!_needsNotebookTopUp(p)) continue;
       p.starMask |= _notebookTopUpBit;
       n += kNotebookBonusHats - 1;
     }

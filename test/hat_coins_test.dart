@@ -102,6 +102,23 @@ void main() {
     expect(p.claimNotebookTopUp(), 0);
   });
 
+  test('a fresh device does not re-credit spent notebook coins', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    final spent = p.coins + 1;
+    final snapshot = {
+      'mc': spent,
+      'lv': {
+        'w1l1': {'sm': 8 | 16 | 32}
+      },
+    };
+    p.mergeSnapshotForTest(snapshot);
+    expect(p.coins, spent);
+    expect(p.claimNotebookTopUp(), 0);
+  });
+
   test('5 caps trade for one of the next tier', () async {
     SharedPreferences.setMockInitialValues({});
     final pr = Progress.instance;
