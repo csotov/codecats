@@ -12,7 +12,18 @@ import 'music_out_io.dart' if (dart.library.js_interop) 'music_out_web.dart';
 /// Tiny synthesized sound effects & music — no audio assets needed.
 /// Everything is rendered to WAV in memory: a victory arpeggio plus
 /// two loopable chiptune tracks (menu: calm; battle: driving).
-enum _Track { menu, battle, boss, level, carol, spooky, cozy, focus, exam }
+enum _Track {
+  menu,
+  battle,
+  boss,
+  level,
+  carol,
+  bossCarol,
+  spooky,
+  cozy,
+  focus,
+  exam
+}
 
 class Sfx {
   Sfx._();
@@ -98,17 +109,26 @@ class Sfx {
     await _play(_byName(t));
   }
 
-  static _Track _byName(String n) => n.startsWith('boss:')
-      ? _Track.boss
-      : n.startsWith('lv:')
-          ? _Track.level
-          : n.startsWith('carol:')
-              ? (() {
-                  _carolKey = n.substring(6);
-                  return _Track.carol;
-                })()
-              : _Track.values
-                  .firstWhere((t) => t.name == n, orElse: () => _Track.menu);
+  static _Track _byName(String n) {
+    final sep = n.indexOf(':');
+    if (sep != -1) {
+      final kind = n.substring(0, sep), key = n.substring(sep + 1);
+      switch (kind) {
+        case 'boss':
+          _bossFile = key;
+          return _Track.boss;
+        case 'lv':
+          _levelKey = key;
+          return _Track.level;
+        case 'bossCarol':
+        case 'carol':
+          _carolKey = key;
+          return kind == 'carol' ? _Track.carol : _Track.bossCarol;
+      }
+    }
+    return _Track.values
+        .firstWhere((t) => t.name == n, orElse: () => _Track.menu);
+  }
 
   /// Menu loop: Am–F–C–G at 92 bpm, soft arpeggios.
   static Future<void> menu() => _play(_Track.menu);
@@ -116,14 +136,46 @@ class Sfx {
   /// Battle loop: Am–F–Dm–E at 132 bpm, driving bass.
   static Future<void> battle() => _play(_Track.battle);
 
-  /// Boss fight: each world's boss has its own meme song
-  /// (assets/music/boss_<world>.mp3); unknown worlds use "Aura Farming".
-  static Future<void> boss([String world = '']) {
-    _bossFile = kBossSongs.containsKey(world) ? 'boss_$world.mp3' : 'boss.mp3';
+  /// Event bosses keep their own recordings year-round; campaign bosses
+  /// switch from meme songs to individual carols during Christmas.
+  static Future<void> boss(String levelId) {
+    final world = RegExp(r'^(w\d+)l').firstMatch(levelId)?.group(1) ??
+        (levelId.startsWith('hw') ? 'hw' : levelId);
+    final eventFile = const {
+      'xmas5': 'boss_xmas.mp3',
+      'xmas10': 'boss_xmas10.mp3',
+    }[levelId];
+    if (eventFile != null) {
+      _bossFile = eventFile;
+    } else if (isChristmasSeason(clock())) {
+      _carolKey = _bossCarols[world] ?? 'taller';
+      return _play(_Track.bossCarol);
+    } else {
+      _bossFile =
+          kBossSongs.containsKey(world) ? 'boss_$world.mp3' : 'boss.mp3';
+    }
     return _play(_Track.boss);
   }
 
   static String _bossFile = 'boss.mp3';
+  static const _bossCarols = {
+    'w1': 'xmas1',
+    'w2': 'xmas2',
+    'w3': 'adeste',
+    'w4': 'xmas4',
+    'w5': 'xmas6',
+    'w6': 'greensleeves',
+    'w7': 'hark',
+    'w8': 'xmas7',
+    'w9': 'xmas8',
+    'w10': 'xmas9',
+    'w11': 'wenceslas',
+    'w12': 'emmanuel',
+    'w13': 'manger',
+    'w14': 'xmas3',
+    'w15': 'taller',
+    'hw': 'kings',
+  };
 
   /// Level loop: each world has its base song and each level a variant
   /// of it (some worlds, like the water one, sound completely different).
@@ -163,7 +215,6 @@ class Sfx {
     'w14': 'Ievan Polkka',
     'w15': 'Megalovania',
     'hw': 'Spooky Scary Skeletons',
-    'xmas': 'Cascabel, cascabel, ¡miau!',
   };
 
   /// Halloween event loop: Dm–Bb–Gm–A at 80 bpm, eerie square arps.
@@ -188,14 +239,13 @@ class Sfx {
 
   /// During the Christmas season every song is a carol: menus and calm
   /// screens get fixed ones, world levels rotate through all of them and
-  /// every boss sings the Christmas boss song.
+  /// bosses have already selected their seasonal music in [boss].
   static _Track _seasonal(_Track t) {
     if (!isChristmasSeason(clock())) return t;
     switch (t) {
       case _Track.carol:
-        return t;
+      case _Track.bossCarol:
       case _Track.boss:
-        _bossFile = 'boss_xmas.mp3';
         return t;
       case _Track.level:
         final keys = kCarols.keys.toList();
@@ -222,6 +272,7 @@ class Sfx {
       _Track.boss => 'boss:$_bossFile',
       _Track.level => 'lv:$_levelKey',
       _Track.carol => 'carol:$_carolKey',
+      _Track.bossCarol => 'bossCarol:$_carolKey',
       _ => t.name,
     };
     if (_track == key) return;
@@ -243,9 +294,12 @@ class Sfx {
         if (_holds > 0) _music.pause();
         return;
       }
-      if (t == _Track.carol) {
+      if (t == _Track.carol || t == _Track.bossCarol) {
         final k = _carolKey;
-        await _music.playWav(key, () => _carolWavs[k] ??= synthCarol(k));
+        await _music.playWav(
+            key,
+            () =>
+                _carolWavs[key] ??= synthCarol(k, boss: t == _Track.bossCarol));
         if (_holds > 0) _music.pause();
         return;
       }

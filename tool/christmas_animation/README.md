@@ -15,6 +15,7 @@ for name in workshop northstar; do
 done
 ```
 
-`python3 carol.py` (NumPy + FFmpeg) renders the original 16-bar boss carol,
-including the sleigh bells and synthesized meows. No recordings or third-party
-music samples are used.
+`python3 carol.py` (NumPy + FFmpeg) renders *Jingle Bells* for La última
+entrega. `python3 carol.py --frost` renders *Shchedryk* (the melody of *Carol of
+the Bells*) for the Frost Guardian. Both use synthesized instruments and
+meows; no third-party recordings or lyrics.
