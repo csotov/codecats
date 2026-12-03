@@ -543,7 +543,7 @@ class _LevelScreenState extends State<LevelScreen>
       if (widget.level.boss) {
         Sfx.boss('xmas');
       } else {
-        Sfx.cozy();
+        Sfx.carol(widget.level.id);
       }
     } else if (widget.level.boss) {
       Sfx.boss(RegExp(r'^(w\d+)l').firstMatch(widget.level.id)?.group(1) ?? '');
@@ -782,7 +782,9 @@ class _LevelScreenState extends State<LevelScreen>
     _openLevels--;
     if (_openLevels <= 0) {
       _openLevels = 0;
-      isChristmasLevel(widget.level.id) ? Sfx.cozy() : Sfx.menu();
+      isChristmasLevel(widget.level.id)
+          ? Sfx.carol(widget.level.id)
+          : Sfx.menu();
     }
     super.dispose();
   }
