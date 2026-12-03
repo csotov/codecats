@@ -443,6 +443,20 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
+  /// Prize for finding every hidden Christmas gift and elf.
+  static const kHuntHats = 5, kHuntCoins = 300;
+  bool get huntPrizeClaimed => mathGym.containsKey('xmas26_hunt_prize');
+
+  /// Pays the hunt prize once every spot in [spots] is found; true if paid.
+  bool claimHuntPrize(Iterable<String> spots) {
+    if (huntPrizeClaimed || !spots.every(foundChristmas)) return false;
+    mathGym['xmas26_hunt_prize'] = [1, 0];
+    coins += kHuntCoins + kHatCoins * kHuntHats;
+    _save();
+    notifyListeners();
+    return true;
+  }
+
   /// Raise the Miaudólares paid for OBI task [id] to [target]; [legacyPaid]
   /// is what the old 1-per-5-points rule already paid. Returns the top-up.
   int topUpObi(String id, int target, int legacyPaid) {
@@ -1348,7 +1362,8 @@ class Progress extends ChangeNotifier {
       levels.values.where((p) => p.starMask & 8 != 0).length +
       levels.values.where((p) => p.starMask & kNotebookHatBit != 0).length +
       earlyHats +
-      giftHatsGiven * kGiftHats;
+      giftHatsGiven * kGiftHats +
+      (huntPrizeClaimed ? kHuntHats : 0);
 
   /// One-time gift: each of the next [kGiftHatRounds] new levels won pays
   /// [kGiftHats] Gorritos Gatunos.
@@ -1968,7 +1983,7 @@ class Progress extends ChangeNotifier {
     equippedBadge = '';
     hatMade = List.filled(kHatTrade.length, 0);
     bonusDay = 0;
-    mathGym.removeWhere((key, _) => key.startsWith('xmas26_find_'));
+    mathGym.removeWhere((key, _) => key.startsWith('xmas26_'));
     contestIds = const [];
     contestEndMs = 0;
     earlyDeadline = earlyOfferDay = earlyHats = earlyTodayDay = 0;
