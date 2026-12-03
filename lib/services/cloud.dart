@@ -39,8 +39,7 @@ class Cloud extends ChangeNotifier {
   Future<void> init() async {
     if (!configured) return;
     try {
-      // ignore: deprecated_member_use
-      await Supabase.initialize(url: url, anonKey: anonKey);
+      await Supabase.initialize(url: url, publishableKey: anonKey);
       _c = Supabase.instance.client;
       _c!.auth.onAuthStateChange.listen((_) => _refreshProfile());
       await _refreshProfile();
