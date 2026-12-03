@@ -24,6 +24,10 @@ class L {
   /// Pick between a Spanish and an English string.
   String pick(String es, String en) => isEs ? es : en;
 
+  String notebookHatRule(int caps) => pick(
+      'En C++, ganá con 3 estrellas en el primer combate desde el cuaderno para sumar $caps gorritos extra una vez por nivel.',
+      'In C++, earn 3 stars on the first battle from the notebook for $caps extra caps, once per level.');
+
   /// Pick between two lists of strings.
   List<String> pickList(List<String> es, List<String> en) => isEs ? es : en;
 
@@ -244,6 +248,10 @@ class L {
     'bigo_lesson': {'es': 'Lección del profe', 'en': "Teacher's lesson"},
     'tip_quiz_option': {'es': 'Elegí tu respuesta', 'en': 'Pick your answer'},
     'notebook': {'es': 'Cuaderno de errores', 'en': 'Error notebook'},
+    'notebook_practice': {
+      'es': 'Volvé al cuaderno de errores y practicá las veces que necesites.',
+      'en': 'Come back to the error notebook and practice as often as you need.'
+    },
     'tip_notebook': {
       'es': 'Cuaderno de errores: niveles perdidos que vuelven para repasar',
       'en': 'Error notebook: lost levels that come back for review'

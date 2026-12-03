@@ -1357,10 +1357,14 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  /// Gorritos Gatunos earned: one per level, two for error-notebook wins.
+  int get notebookPrizes =>
+      levels.values.where((p) => p.starMask & kNotebookHatBit != 0).length;
+
   int get hats =>
       levels.values.where((p) => p.starMask & 8 != 0).length +
-      levels.values.where((p) => p.starMask & kNotebookHatBit != 0).length +
+      notebookPrizes +
+      levels.values.where((p) => p.starMask & _notebookTopUpBit != 0).length *
+          (kNotebookBonusHats - 1) +
       earlyHats +
       giftHatsGiven * kGiftHats +
       (huntPrizeClaimed ? kHuntHats : 0);
@@ -1575,18 +1579,41 @@ class Progress extends ChangeNotifier {
     return prize;
   }
 
-  /// Second Gorrito Gatuno of a level, only paid from the error notebook.
+  /// Receipt for the extra caps, separate from a level's normal cap.
   static const kNotebookHatBit = 16;
+  static const _notebookTopUpBit = 32;
+  static const kNotebookBonusHats = 5;
 
-  /// Gives the Gorritos Gatunos of [levelId] not owned yet and returns how
-  /// many: one per level, two when won from the error notebook.
+  /// Older receipts paid one extra cap. Complete them once on the map.
+  int claimNotebookTopUp() {
+    var n = 0;
+    for (final p in levels.values) {
+      if (p.starMask & kNotebookHatBit == 0 ||
+          p.starMask & _notebookTopUpBit != 0) {
+        continue;
+      }
+      p.starMask |= _notebookTopUpBit;
+      n += kNotebookBonusHats - 1;
+    }
+    if (n > 0) {
+      coins += kHatCoins * n;
+      _save();
+      notifyListeners();
+    }
+    return n;
+  }
+
+  /// Returns only the newly earned caps, never paying a receipt twice.
   int awardHat(String levelId, {bool notebook = false}) {
     final p = of(levelId);
     var n = 0;
-    for (final bit in [8, if (notebook) kNotebookHatBit]) {
-      if (p.starMask & bit != 0) continue;
-      p.starMask |= bit;
+    if (p.starMask & 8 == 0) {
+      p.starMask |= 8;
       n++;
+    }
+    if (notebook && p.starMask & kNotebookHatBit == 0) {
+      p.starMask |= kNotebookHatBit | _notebookTopUpBit;
+      n += kNotebookBonusHats;
     }
     if (n == 0) return 0;
     coins += kHatCoins * n;

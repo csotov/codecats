@@ -72,7 +72,7 @@ class LevelScreen extends StatefulWidget {
   /// a golden cat card.
   final bool bonus;
 
-  /// Opened from the error notebook: double Gorritos, at most
+  /// Opened from the error notebook: bonus Gorritos, at most
   /// [kNotebookMaxHints] hints and no surprise free hints.
   final bool notebook;
   static const kNotebookMaxHints = 2;
@@ -1196,8 +1196,8 @@ class _LevelScreenState extends State<LevelScreen>
     if (!advance) await showCatNotices(context);
     if (!mounted) return;
     if (hat && mounted) {
-      await HatCelebration.show(context,
-          coins: Progress.kHatCoins * hats, total: Progress.instance.hats);
+      await HatCelebration.showLevelReward(context,
+          hats: hats, total: Progress.instance.hats);
       if (!mounted) return;
     }
     if (gift && mounted) {

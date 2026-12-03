@@ -1,6 +1,7 @@
 import 'package:codecats/services/progress.dart';
 import 'package:codecats/ui/christmas_hunt.dart';
 import 'package:codecats/ui/map_screen.dart';
+import 'package:codecats/ui/review_screen.dart';
 import 'package:codecats/ui/splash.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,8 @@ void main() {
       home: const SplashScreen(),
     ));
     expect(find.text('Navidad en CodeCats'), findsOneWidget);
+    final practice = find.textContaining('practicá las veces que necesites');
+    expect(practice, findsOneWidget);
     expect(
         tester
             .widget<LinearProgressIndicator>(
@@ -39,6 +42,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.text('Regalos y duendes escondidos · 0/6'), findsOneWidget);
+    await tester.ensureVisible(practice);
+    await tester.tap(practice);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final notebook = find.byType(ReviewScreen);
+    expect(find.descendant(of: notebook, matching: practice), findsOneWidget);
+    expect(
+        find.descendant(
+            of: notebook,
+            matching:
+                find.textContaining('5 gorritos extra una vez por nivel')),
+        findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

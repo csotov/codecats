@@ -724,9 +724,7 @@ class OldLevelsTip extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Text(
-          l.pick(
-              '💡 Te conviene repetir problemas antiguos. Si un nivel todavía no te dio su gorrito, ganalo con 3 estrellas al primer intento. Y desde el cuaderno de errores cada nivel da el doble de gorritos.',
-              '💡 Replaying old problems pays off. If a level has not given you its cap yet, win it with 3 stars on the first try. From the error notebook every level gives double caps.'),
+          '${l.pick('💡 Te conviene repetir problemas antiguos. Si un nivel todavía no te dio su gorrito, ganalo con 3 estrellas en el primer combate.', '💡 Replaying old problems pays off. If a level has not given you its cap yet, win it with 3 stars on the first battle.')} ${l.notebookHatRule(Progress.kNotebookBonusHats)}',
         ),
       ),
     );
