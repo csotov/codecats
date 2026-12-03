@@ -168,6 +168,37 @@ void main() {
     expect(p.claimNotebookTopUp(), 0);
   });
 
+  test(
+      'merging current three and five cap receipts does not refund spent coins',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    final partial = {
+      'mc': 100,
+      'lv': {
+        'x': {'sm': 64}
+      }
+    };
+    final spent = {
+      'mc': 100,
+      'lv': {
+        'x': {'sm': 16 | 32 | 64}
+      }
+    };
+    for (final snapshots in [
+      [partial, spent],
+      [spent, partial]
+    ]) {
+      await p.reset();
+      for (final snapshot in snapshots) {
+        p.mergeSnapshotForTest(snapshot);
+      }
+      expect(p.coins, 100);
+      expect(p.hats, 5);
+    }
+  });
+
   test('5 caps trade for one of the next tier', () async {
     SharedPreferences.setMockInitialValues({});
     final pr = Progress.instance;

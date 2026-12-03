@@ -959,13 +959,13 @@ class Progress extends ChangeNotifier {
       lv.forEach((k, v) {
         final r = LevelProgress.fromJson(Map<String, dynamic>.from(v as Map));
         final p = of(k as String);
-        // Top up a smaller receipt, but don't re-credit spent coins on a
-        // new device that has no receipt at all.
-        final localCaps = _notebookCaps(p), remoteCaps = _notebookCaps(r);
-        if (localCaps > 0 && localCaps < remoteCaps) {
-          localCoins += (remoteCaps - localCaps) * kHatCoins;
-        } else if (remoteCaps > 0 && remoteCaps < localCaps) {
-          remoteCoins += (localCaps - remoteCaps) * kHatCoins;
+        // Keep the old one-cap migration. Current receipts only affect
+        // hats: a smaller receipt does not prove upgrade coins are unspent.
+        if (_notebookCaps(p) == 1 && _notebookCaps(r) == kNotebookBonusHats) {
+          localCoins += (kNotebookBonusHats - 1) * kHatCoins;
+        } else if (_notebookCaps(r) == 1 &&
+            _notebookCaps(p) == kNotebookBonusHats) {
+          remoteCoins += (kNotebookBonusHats - 1) * kHatCoins;
         }
         p.solved = p.solved || r.solved;
         p.stars = math.max(p.stars, r.stars);
