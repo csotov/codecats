@@ -140,6 +140,12 @@ class _SplashScreenState extends State<SplashScreen>
                                     style: const TextStyle(
                                         fontSize: 14,
                                         color: Color(0xffc5dfd9))),
+                                const SizedBox(height: 8),
+                                Text(l.t('notebook_practice'),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        fontSize: 14,
+                                        color: Color(0xffffd987))),
                                 const SizedBox(height: 18),
                                 SizedBox(
                                     width: 140,

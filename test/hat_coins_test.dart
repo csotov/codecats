@@ -32,19 +32,91 @@ void main() {
     expect(pr.coins, before + Progress.kHatCoins);
   });
 
-  test('error-notebook wins pay double gorritos', () async {
+  test('notebook pays five extra caps with or without the normal level cap',
+      () async {
     SharedPreferences.setMockInitialValues({});
     final pr = Progress.instance;
     await pr.ensureLoaded();
     await pr.reset();
     final before = pr.coins;
-    expect(pr.awardHat('w1l1', notebook: true), 2);
+    expect(pr.awardHat('w1l1', notebook: true), 6);
     expect(pr.awardHat('w1l1', notebook: true), 0);
-    expect(pr.hats, 2);
-    expect(pr.coins, before + 2 * Progress.kHatCoins);
+    expect(pr.awardHat('w1l1'), 0);
+    expect(pr.hats, 6);
+    expect(pr.coins, before + 6 * Progress.kHatCoins);
     expect(pr.awardHat('w1l2'), 1);
-    expect(pr.awardHat('w1l2', notebook: true), 1);
-    expect(pr.hats, 4);
+    expect(pr.awardHat('w1l2', notebook: true), 5);
+    expect(pr.hats, 12);
+    expect(pr.notebookPrizes, 2);
+    expect(pr.claimNotebookTopUp(), 0);
+  });
+
+  test('old notebook receipts receive only the missing four, once', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    final old = {
+      'lv': {
+        'w1l1': {'sm': 8 | 16},
+        'w1l2': {'sm': 8 | 16},
+        'w1l3': {'sm': 8}
+      }
+    };
+    pr.mergeSnapshotForTest(old);
+    final before = pr.coins;
+    expect(pr.hats, 5);
+    expect(pr.claimNotebookTopUp(), 8);
+    expect(pr.hats, 13);
+    expect(pr.coins, before + 8 * Progress.kHatCoins);
+    pr.mergeSnapshotForTest(old);
+    expect(pr.claimNotebookTopUp(), 0);
+    expect(pr.awardHat('w1l1', notebook: true), 0);
+    expect(pr.hats, 13);
+    expect(pr.coins, before + 8 * Progress.kHatCoins);
+  });
+
+  test('merging a notebook top-up with a larger purse preserves its coins',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    final old = {
+      'lv': {
+        'w1l1': {'sm': 24}
+      },
+      'mc': 100
+    };
+    p.mergeSnapshotForTest(old);
+    expect(p.claimNotebookTopUp(), 4);
+    final paid = p.toSnapshot();
+    final rich = {...old, 'mc': 500};
+    p.mergeSnapshotForTest(rich);
+    expect(p.coins, 520);
+    await p.reset();
+    p.mergeSnapshotForTest(rich);
+    p.mergeSnapshotForTest(paid);
+    p.mergeSnapshotForTest(paid);
+    expect(p.coins, 520);
+    expect(p.claimNotebookTopUp(), 0);
+  });
+
+  test('a fresh device does not re-credit spent notebook coins', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    final spent = p.coins + 1;
+    final snapshot = {
+      'mc': spent,
+      'lv': {
+        'w1l1': {'sm': 8 | 16 | 32}
+      },
+    };
+    p.mergeSnapshotForTest(snapshot);
+    expect(p.coins, spent);
+    expect(p.claimNotebookTopUp(), 0);
   });
 
   test('5 caps trade for one of the next tier', () async {

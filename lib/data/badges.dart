@@ -731,10 +731,6 @@ CatBadge _b(String id, String es, String en, String art, String goalEs,
         goalEn: goalEn,
         earned: earned);
 
-int _notebookHats(Progress p) => p.levels.values
-    .where((lp) => lp.starMask & Progress.kNotebookHatBit != 0)
-    .length;
-
 /// Second album, in bronze: opens once every [kGoalBadges] medal is won.
 /// Most goals pay off replaying old levels for their Gorritos Gatunos.
 final List<CatBadge> kBronzeBadges = [
@@ -746,20 +742,20 @@ final List<CatBadge> kBronzeBadges = [
       'Juntá 100 gorritos.', 'Collect 100 caps.', (p) => p.hats >= 100),
   _b(
       'b_nb3',
-      'Cuaderno doble',
-      'Double notebook',
+      'Cuaderno de premios',
+      'Prize notebook',
       '📒',
-      'Ganá 3 gorritos dobles en el cuaderno de errores.',
-      'Win 3 double caps in the error notebook.',
-      (p) => _notebookHats(p) >= 3),
+      'Ganá el premio de gorritos en 3 niveles del cuaderno de errores.',
+      'Earn the cap prize in 3 error notebook levels.',
+      (p) => p.notebookPrizes >= 3),
   _b(
       'b_nb10',
       'Cazador de errores',
       'Bug hunter',
       '🐞',
-      'Ganá 10 gorritos dobles en el cuaderno de errores.',
-      'Win 10 double caps in the error notebook.',
-      (p) => _notebookHats(p) >= 10),
+      'Ganá el premio de gorritos en 10 niveles del cuaderno de errores.',
+      'Earn the cap prize in 10 error notebook levels.',
+      (p) => p.notebookPrizes >= 10),
   _b(
       'b_master5',
       'Repaso maestro',

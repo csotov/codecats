@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
+import '../services/progress.dart';
 import '../services/sfx.dart';
 import 'theme.dart';
 
@@ -11,6 +12,26 @@ import 'theme.dart';
 /// Trades ([tier] 1..5) reuse the show with the new hat's art and an
 /// extra effect per tier.
 class HatCelebration {
+  static Future<void> showLevelReward(BuildContext context,
+      {required int hats, required int total}) {
+    final coins = Progress.kHatCoins * hats;
+    const bonus = Progress.kNotebookBonusHats;
+    if (hats < bonus) return show(context, coins: coins, total: total);
+    final l = L.instance;
+    return show(context,
+        coins: coins,
+        total: total,
+        title: l.pick('¡Ganaste $bonus gorritos por el cuaderno de errores!',
+            'You earned $bonus caps from the error notebook!'),
+        subtitle: [
+          if (hats > bonus)
+            l.pick('Además, +1 gorrito normal del nivel.',
+                'Plus the level’s regular cap.'),
+          l.pick('+$coins Miaudólares · llevás $total 🧢',
+              '+$coins Meowdollars · $total 🧢 so far')
+        ].join(' '));
+  }
+
   static Future<void> show(BuildContext context,
       {int coins = 0,
       int total = 0,

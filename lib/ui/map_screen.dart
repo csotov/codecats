@@ -29,6 +29,7 @@ import 'dashboard.dart';
 import 'departamental_screen.dart';
 import 'christmas_screen.dart';
 import 'christmas_hunt.dart';
+import 'hat_celebration.dart';
 import 'keyboard_scroll.dart';
 import 'level_screen.dart';
 import 'profiles.dart';
@@ -92,6 +93,19 @@ class _MapScreenState extends State<MapScreen> {
       if (ModalRoute.of(context)?.isCurrent != true) return;
       if (await _earlyBird()) return;
       if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      final topUp = Progress.instance.claimNotebookTopUp();
+      if (topUp > 0) {
+        _badgePopup = true;
+        final l = L.instance;
+        await HatCelebration.show(context,
+            title: l.pick('¡+$topUp gorritos por el cuaderno de errores!',
+                '+$topUp caps from the error notebook!'),
+            subtitle: l.pick(
+                'Completamos tus premios anteriores: ahora cada uno vale ${Progress.kNotebookBonusHats} gorritos extra.',
+                'We topped up your past rewards: each is now worth ${Progress.kNotebookBonusHats} extra caps.'));
+        _badgePopup = false;
+        return;
+      }
       if (Progress.warm) {
         _badgePopup = true;
         final shown = await claimSleighPrize(context);
@@ -442,6 +456,20 @@ class _MapScreenState extends State<MapScreen> {
                     label: Text(
                         l.pick('Ver gatos pendientes', 'See pending cats')),
                   ),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.menu_book_outlined),
+                    title:
+                        Text(l.pick('Anuncios del cuaderno', 'Notebook news')),
+                    subtitle: Text('${l.t('notebook_practice')} '
+                        '${l.notebookHatRule(Progress.kNotebookBonusHats)}'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const ReviewScreen())),
+                  ),
+                ),
                 if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
                 _departamentalBanner(),
                 RankXpBar(),

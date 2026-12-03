@@ -3,6 +3,7 @@ import 'christmas_hunt.dart';
 
 import 'sound_panel.dart';
 
+import '../data/halloween.dart';
 import '../data/worlds.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -45,6 +46,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
           final bonusId = p.bonusLevelId;
           final bonus = bonusId == null ? null : levelById(bonusId);
           final fails = _levels(p.unsolvedFails);
+          final practice = _levels([
+            if (bonus != null) bonus.id,
+            for (final e in p.levels.entries)
+              if (e.value.reviewStage >= 3 && !Halloween.isEventLevel(e.key))
+                e.key,
+          ]);
           final soon = _levels([
             for (final id in p.upcomingReviews) id,
             for (final id in p.dueReviews)
@@ -58,6 +65,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
               children: [
+                Text(l.t('notebook_practice'),
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(l.notebookHatRule(Progress.kNotebookBonusHats)),
+                const SizedBox(height: 8),
                 Text(
                   l.pick(
                       'Los campeones anotan cada problema que no les salió y lo '
@@ -143,6 +154,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
                         children: [for (final lv in soon) _row(l, p, lv)]),
                   ),
                 ],
+                if (practice.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SectionCard(
+                    title: l.pick(
+                        'Volver a practicar en C++', 'Practice C++ again'),
+                    child: Column(
+                        children: [for (final lv in practice) _row(l, p, lv)]),
+                  ),
+                ],
               ],
             ),
           );
@@ -219,6 +239,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
     if (lp.reviewStage == 0) {
       status = l.pick('Sin ganar todavía', 'Not beaten yet');
       color = AppTheme.bad;
+    } else if (lp.reviewStage >= 3) {
+      status = l.pick('Repasos completos', 'Reviews complete');
+      color = AppTheme.good;
     } else if (days > 0) {
       status = l.pick('Repaso ${lp.reviewStage}/2 · en $days días',
           'Review ${lp.reviewStage}/2 · in $days days');
@@ -253,7 +276,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (_) => LevelScreen(level: lv, notebook: true)),
+                    builder: (_) => LevelScreen(
+                        level: lv,
+                        notebook: true,
+                        bonus: p.bonusLevelId == lv.id)),
               ),
               child: Text(l.pick('Reintentar', 'Retry')),
             ),
