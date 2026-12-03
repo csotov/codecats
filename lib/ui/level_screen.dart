@@ -540,14 +540,10 @@ class _LevelScreenState extends State<LevelScreen>
           )
           .take(14),
     );
-    if (isChristmasLevel(widget.level.id)) {
-      if (widget.level.boss) {
-        Sfx.boss('xmas');
-      } else {
-        Sfx.carol(widget.level.id);
-      }
-    } else if (widget.level.boss) {
-      Sfx.boss(RegExp(r'^(w\d+)l').firstMatch(widget.level.id)?.group(1) ?? '');
+    if (widget.level.boss) {
+      Sfx.boss(widget.level.id);
+    } else if (isChristmasLevel(widget.level.id)) {
+      Sfx.carol(widget.level.id);
     } else {
       final w = worldOf(widget.level);
       // Normal worlds keep the classic battle loop; only the special

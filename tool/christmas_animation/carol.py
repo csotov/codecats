@@ -1,12 +1,17 @@
-"""Original 16-bar loop: Cascabel, cascabel, ¡miau! Requires numpy and ffmpeg."""
+"""Render either Christmas boss loop. Requires numpy and ffmpeg."""
+import argparse
 from pathlib import Path
 import subprocess
 
 import numpy as np
 
-RATE, BPM = 44100, 132
+args = argparse.ArgumentParser()
+args.add_argument('--frost', action='store_true', help='render Shchedryk for the Frost Guardian')
+frost = args.parse_args().frost
+RATE, BPM = 44100, 146 if frost else 132
+meter, bars = (3, 24) if frost else (4, 16)
 beat = 60 / BPM
-length = round(16 * 4 * beat * RATE)
+length = round(bars * meter * beat * RATE)
 mix = np.zeros((length, 2))
 rng = np.random.default_rng(202612)
 
@@ -47,43 +52,50 @@ def note(start, beats, midi, voice, gain, pan=0):
     mix[idx, 1] += wave*np.sqrt((1+pan)/2)
 
 
-# Each phrase leaves space for a lower answering "mrr-ow".
+# Jingle Bells (J. L. Pierpont, 1857), chorus in G.
 melody = [
-    [(0,.45,71),(.67,.28,71),(1,.72,74),(2,.46,71),(2.7,.26,69),(3,.74,67)],
-    [(0,.72,72),(1,.44,76),(1.67,.25,74),(2,1.05,72)],
-    [(0,.45,69),(.67,.28,69),(1,.77,74),(2,.45,78),(2.67,.28,76),(3,.75,74)],
-    [(0,.56,71),(1,.4,69),(1.67,.26,66),(2,1.25,67)],
-    [(0,.66,76),(1,.32,76),(1.67,.26,74),(2,.66,71),(3,.72,67)],
-    [(0,.66,72),(1,.35,76),(1.67,.25,79),(2,.8,76),(3,.55,72)],
-    [(0,.42,69),(.68,.25,72),(1,.8,74),(2,.65,78),(3,.66,81)],
-    [(0,.5,79),(1,.5,74),(2,1.15,67)],
+    [(71,1),(71,1),(71,2)], [(71,1),(71,1),(71,2)],
+    [(71,1),(74,1),(67,1.5),(69,.5)], [(71,4)],
+    [(72,1),(72,1),(72,1.5),(72,.5)], [(72,1),(71,1),(71,1),(71,.5),(71,.5)],
+    [(71,1),(69,1),(69,1),(71,1)], [(69,2),(74,2)],
 ]
-chords = [(43,59,62,67),(48,60,64,67),(50,57,62,66),(43,59,62,67),
-          (40,59,64,67),(48,60,64,67),(50,60,62,66),(43,59,62,67)]
-for bar in range(16):
-    offset = 4*bar
-    bass, *triad = chords[bar % 8]
-    for b in (0, 2):
+melody += melody[:6] + [[(74,1),(74,1),(72,1),(69,1)], [(67,4)]]
+g, c, d = (43,59,62,67), (48,60,64,67), (50,57,62,66)
+chords = [g,g,g,g,c,g,d,d,g,g,g,g,c,g,d,g]
+if frost:
+    # Shchedryk (Ukrainian traditional, Leontovych, 1916). Keep the
+    # four-note ostinato audible while the bells climb above it.
+    motif = [(70,1),(69,.5),(70,.5),(67,1)]
+    melody = [motif]
+    chords = [(43,58,62,67),(41,57,60,65),(39,55,58,63),(38,54,57,62)]
+for bar in range(bars):
+    offset = meter*bar
+    bass, *triad = chords[bar % len(chords)]
+    for b in ((0,) if frost else (0, 2)):
         note(offset+b,.86,bass+(7 if b == 2 else 0),"bass",.32)
-    for b in (1, 3):
+    for b in ((1, 2) if frost else (1, 3)):
         for i, n in enumerate(triad):
             note(offset+b+.018*i,.38,n,"pluck",.13, -.4+i*.34)
-    for i in range(8):
+    for i in range(2 * meter):
         note(offset+i/2,.28,0,"bells",.07 if i % 2 == 0 else .035, .45*(-1)**i)
-    for s, d, n in melody[bar % 8]:
-        note(offset+s,d+.16,n,"celesta",.28,-.14)
-        if bar >= 8:
-            note(offset+s+.025,d,n-12,"meow",.32,.20)
-    if bar % 4 in (1, 3):
-        for s, n, d in [(3.2,67,.24),(3.56,62,.39)]:
-            note(offset+s,d,n,"meow",.36,-.24)
+    s = 0
+    for n, d in melody[bar % len(melody)]:
+        note(offset+s,.9*d,n,"celesta",.34,-.14)
+        if bar >= 4:
+            note(offset+s+.025,.82*d,n-12,"meow",.23,.20)
+        s += d
+    if frost and bar >= 4:
+        top = [79,81,82,84,86,84,82,81][bar % 8]
+        note(offset,2.7,top,"celesta",.19,.30)
 
 dry = mix.copy()
 mix += .12*np.roll(dry[:, ::-1], round(.079*RATE), axis=0)
 mix += .06*np.roll(dry, round(.154*RATE), axis=0)
 pcm = np.round(mix * (27000 / np.max(np.abs(mix)))).astype('<i2')
-dest = Path(__file__).resolve().parents[2] / 'assets/music/boss_xmas.mp3'
+title = 'Carol of the Bells (Shchedryk)' if frost else 'Cascabeles (Jingle Bells)'
+file = 'boss_xmas10.mp3' if frost else 'boss_xmas.mp3'
+dest = Path(__file__).resolve().parents[2] / 'assets/music' / file
 subprocess.run(['ffmpeg','-v','error','-y','-f','s16le','-ar',str(RATE),'-ac','2',
                 '-i','pipe:0','-codec:a','libmp3lame','-b:a','112k',
-                '-metadata','title=Cascabel, cascabel, ¡miau!',str(dest)],
+                '-metadata',f'title={title}',str(dest)],
                input=pcm.tobytes(), check=True)

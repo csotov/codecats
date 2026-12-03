@@ -284,14 +284,13 @@ class Carol {
 
 const kCarols = <String, Carol>{
   'taller': Carol(
-      'Cascabeles (Jingle Bells)',
-      'Jingle Bells',
-      150,
+      'Ángeles cantando están',
+      'Angels We Have Heard on High',
+      132,
       60,
-      'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 '
-          'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 '
-          'E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:.5 E4:4 '
-          'F4:1 F4:1 F4:1.5 F4:.5 F4:1 E4:1 E4:1 E4:.5 E4:.5 G4:1 G4:1 F4:1 D4:1 C4:4'),
+      'G4:2 A4:.5 G4:.5 F4:.5 E4:.5 F4:2 G4:.5 F4:.5 E4:.5 D4:.5 '
+          'E4:2 F4:.5 E4:.5 D4:.5 C4:.5 D4:1 G3:1 C4:2 '
+          'D4:1 E4:1 F4:1 E4:1 D4:2 C4:2'),
   'xmas1': Carol(
       'Les deseamos feliz Navidad',
       'We Wish You a Merry Christmas',
@@ -360,6 +359,58 @@ const kCarols = <String, Carol>{
           'A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:2 '
           'E4:.5 D4:.5 C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 C5:.5 B4:.5 A4:2 A4:1 G4:3 '
           'C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:3 R:1'),
+  'adeste': Carol(
+      'Venid, fieles todos',
+      'O Come, All Ye Faithful',
+      120,
+      67,
+      'G4:1 G4:2 D4:1 G4:1 A4:2 D4:2 B4:1 A4:1 B4:1 C5:1 B4:2 A4:1 G4:1 '
+          'G4:2 F#4:1 E4:1 F#4:1 G4:1 A4:1 B4:1 F#4:2 E4:1.5 D4:.5 D4:4'),
+  'hark': Carol(
+      'Oíd un son en alta esfera',
+      'Hark! The Herald Angels Sing',
+      124,
+      65,
+      'C4:1 F4:1 F4:1.5 E4:.5 F4:1 A4:1 A4:1 G4:1 C5:1 C5:1 C5:1.5 A4:.5 Bb4:1 A4:1 G4:2 '
+          'C4:1 F4:1 F4:1.5 E4:.5 F4:1 A4:1 A4:1 G4:1 C5:1 G4:1 G4:1.5 E4:.5 E4:1 D4:1 C4:2'),
+  'wenceslas': Carol(
+      'El buen rey Wenceslao',
+      'Good King Wenceslas',
+      128,
+      67,
+      'G4:1 G4:1 G4:1 A4:1 G4:1 G4:1 D4:2 E4:1 D4:1 E4:1 F#4:1 G4:2 G4:2 '
+          'G4:1 G4:1 G4:1 A4:1 G4:1 G4:1 D4:2 E4:1 D4:1 E4:1 F#4:1 G4:4'),
+  'greensleeves': Carol(
+      '¿Qué niño es este?',
+      'What Child Is This?',
+      114,
+      69,
+      'A3:1 C4:2 D4:1 E4:1.5 F4:.5 E4:1 D4:2 B3:1 G3:1.5 A3:.5 B3:1 '
+          'C4:2 A3:1 A3:1.5 G#3:.5 A3:1 B3:2 G#3:1 E3:3',
+      minor: true),
+  'manger': Carol(
+      'Lejos en un pesebre',
+      'Away in a Manger',
+      108,
+      65,
+      'C5:1 C5:1.5 Bb4:.5 A4:1 A4:1.5 G4:.5 F4:1 F4:1 E4:1 D4:1 C4:2 '
+          'C4:1 C4:1.5 D4:.5 C4:1 C4:1 G4:1 E4:1 D4:1 C4:1 F4:1 A4:2'),
+  'emmanuel': Carol(
+      'Ven, ven, Emanuel',
+      'O Come, O Come, Emmanuel',
+      108,
+      64,
+      'E4:1 G4:1 B4:1 B4:1 B4:1 A4:1 C5:1 B4:2 A4:1 G4:2 '
+          'A4:1 B4:1 G4:1 E4:1 G4:1 A4:1 F#4:1 E4:2 D4:2',
+      minor: true),
+  'kings': Carol(
+      'Los tres reyes',
+      'We Three Kings',
+      108,
+      64,
+      'B4:2 A4:1 G4:2 E4:1 F#4:1 G4:1 F#4:1 E4:3 '
+          'B4:2 A4:1 G4:2 E4:1 F#4:1 G4:1 F#4:1 E4:3',
+      minor: true),
 };
 
 /// Which carol plays at [key] (`taller` or a Christmas level id); boss
@@ -370,8 +421,8 @@ int _midi(String n) {
   const names = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11};
   var pc = names[n[0]]!;
   var i = 1;
-  if (n[i] == '#') {
-    pc++;
+  if (n[i] == '#' || n[i] == 'b') {
+    pc += n[i] == '#' ? 1 : -1;
     i++;
   }
   return 12 * (int.parse(n.substring(i)) + 1) + pc;
