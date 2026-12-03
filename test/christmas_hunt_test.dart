@@ -57,10 +57,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Bufanda de medianoche'), findsOneWidget);
     expect(find.text('Sorpresas del Polo: 6/6'), findsOneWidget);
-    expect(
-        find.text('¡Encontraste todo el equipo del trineo!'), findsOneWidget);
+    expect(find.textContaining('¡Encontraste todo el equipo del trineo!'),
+        findsOneWidget);
     await tester.tap(find.text('Seguir explorando'));
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('¡Equipo del trineo completo!'), findsOneWidget);
+    expect(p.huntPrizeClaimed, isTrue);
+    await tester.tap(find.text('¡Me lo pongo! 😼'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final paid = p.coins;
     expect(find.byTooltip('Bufanda de medianoche'), findsOneWidget);
     expect(p.findChristmas(ChristmasFind.hats.name), isFalse);
     final saved = p.toSnapshot();
@@ -69,7 +78,9 @@ void main() {
     expect(christmasFindCount(p), '0/6');
     p.mergeSnapshotForTest({'mg': discoveries});
     expect(christmasFindCount(p), '6/6');
-    expect(p.coins, before);
+    expect(paid,
+        before + Progress.kHuntCoins + Progress.kHatCoins * Progress.kHuntHats);
+    expect(p.huntPrizeClaimed, isTrue);
     expect(p.solvedCount, 0);
     expect(p.unlockedCats, isEmpty);
   });

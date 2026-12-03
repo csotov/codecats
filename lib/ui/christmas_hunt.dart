@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n.dart';
 import '../services/cloud.dart';
 import '../services/progress.dart';
+import 'hat_celebration.dart';
 
 enum ChristmasFind {
   map('Cascabel de Luna', 'Luna’s sleigh bell', false, Color(0xffd64f58)),
@@ -25,6 +26,25 @@ String christmasFindCount(Progress p) {
   final count =
       ChristmasFind.values.where((s) => p.foundChristmas(s.name)).length;
   return '$count/${ChristmasFind.values.length}';
+}
+
+/// Pays the sleigh-crew prize the first time every spot is found
+/// (also for finds made before the prize existed). True when shown.
+Future<bool> claimSleighPrize(BuildContext context) async {
+  final p = Progress.instance, l = L.instance;
+  if (!p.claimHuntPrize(ChristmasFind.values.map((s) => s.name))) {
+    return false;
+  }
+  Cloud.instance.log('christmas_hunt_prize',
+      data: {'hats': Progress.kHuntHats, 'coins': Progress.kHuntCoins});
+  await HatCelebration.show(context,
+      coins: Progress.kHuntCoins + Progress.kHatCoins * Progress.kHuntHats,
+      total: p.hats,
+      title: l.pick('¡Equipo del trineo completo!', 'Sleigh crew complete!'),
+      subtitle: l.pick(
+          'Encontraste los 3 regalos y los 3 duendes: +${Progress.kHuntHats} gorritos y +${Progress.kHuntCoins} Miaudólares',
+          'You found all 3 gifts and 3 elves: +${Progress.kHuntHats} caps and +${Progress.kHuntCoins} Miaudólares'));
+  return true;
 }
 
 class HiddenChristmasFind extends StatelessWidget {
@@ -50,13 +70,13 @@ class HiddenChristmasFind extends StatelessWidget {
                       color: Color(0xffffd987), size: 25)
                   : CustomPaint(
                       size: const Size(36, 36), painter: _Ornament(spot)),
-              onPressed: () {
+              onPressed: () async {
                 final fresh = p.findChristmas(spot.name);
                 if (fresh) {
                   Cloud.instance
                       .log('christmas_find', data: {'spot': spot.name});
                 }
-                showDialog<void>(
+                await showDialog<void>(
                     context: ctx,
                     builder: (dialog) => AlertDialog(
                           scrollable: true,
@@ -78,9 +98,13 @@ class HiddenChristmasFind extends StatelessWidget {
                             if (ChristmasFind.values
                                 .every((s) => p.foundChristmas(s.name)))
                               Text(
-                                  l.pick(
-                                      '¡Encontraste todo el equipo del trineo!',
-                                      'You found the whole sleigh crew!'),
+                                  p.huntPrizeClaimed
+                                      ? l.pick(
+                                          '¡Encontraste todo el equipo del trineo! Ya cobraste tu premio.',
+                                          'You found the whole sleigh crew! Prize already claimed.')
+                                      : l.pick(
+                                          '¡Encontraste todo el equipo del trineo! Cerrá para recibir tu premio.',
+                                          'You found the whole sleigh crew! Close to get your prize.'),
                                   textAlign: TextAlign.center),
                           ]),
                           actions: [
@@ -90,6 +114,7 @@ class HiddenChristmasFind extends StatelessWidget {
                                     'Seguir explorando', 'Keep exploring')))
                           ],
                         ));
+                if (fresh && ctx.mounted) await claimSleighPrize(ctx);
               },
             );
           }),

@@ -92,6 +92,13 @@ class _MapScreenState extends State<MapScreen> {
       if (ModalRoute.of(context)?.isCurrent != true) return;
       if (await _earlyBird()) return;
       if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      if (Progress.warm) {
+        _badgePopup = true;
+        final shown = await claimSleighPrize(context);
+        _badgePopup = false;
+        if (shown) return;
+      }
+      if (!mounted) return;
       if (Progress.warm &&
           !_talkQueued &&
           DepartamentalTalk.relevant &&
