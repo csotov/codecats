@@ -1611,6 +1611,7 @@ class Progress extends ChangeNotifier {
     CatTrigger.allStarsW1,
     CatTrigger.rankGold,
     CatTrigger.rankIoi,
+    CatTrigger.christmasN,
   };
 
   List<CatMeme> checkCatUnlocks({bool milestonesOnly = false}) {
