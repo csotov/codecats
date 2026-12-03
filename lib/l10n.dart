@@ -25,8 +25,8 @@ class L {
   String pick(String es, String en) => isEs ? es : en;
 
   String notebookHatRule(int caps) => pick(
-      'En C++, ganá con 3 estrellas en el primer combate desde el cuaderno para sumar $caps gorritos extra una vez por nivel.',
-      'In C++, earn 3 stars on the first battle from the notebook for $caps extra caps, once per level.');
+      'Abrí el nivel en C++ desde el cuaderno y ganá en el primer combate de la visita. Si el Profe pregunta, ganás 3 gorritos si te equivocás o $caps si acertás. Si ya tenés 3, podés volver por los 2 que faltan. Sin pregunta, ganás $caps con 3 estrellas. Máximo: $caps extra por nivel.',
+      'Open the C++ level from the notebook and win the first battle of your visit. If the coach asks a question, earn 3 caps for a wrong answer or $caps for a correct one. Already have 3? Come back for the remaining 2. Without a question, earn $caps with 3 stars. Limit: $caps extra per level.');
 
   /// Pick between two lists of strings.
   List<String> pickList(List<String> es, List<String> en) => isEs ? es : en;

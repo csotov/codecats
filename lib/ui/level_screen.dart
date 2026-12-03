@@ -57,6 +57,8 @@ import 'theme.dart';
 import 'victory.dart';
 import 'widgets.dart';
 
+enum _QuizResult { notAsked, skipped, correct, incorrect }
+
 /// The battle screen: mission briefing + editor + run/judge.
 class LevelScreen extends StatefulWidget {
   const LevelScreen({
@@ -495,6 +497,7 @@ class _LevelScreenState extends State<LevelScreen>
         'mode': widget.level.mode.name,
         'boss': widget.level.boss,
         'solved_before': Progress.instance.of(widget.level.id).solved,
+        'notebook': widget.notebook,
         if (Tweaks.instance.has('hint1', widget.level.id)) 'tweak_hint1': true,
         if (Tweaks.instance.has('harder', widget.level.id))
           'tweak_harder': true,
@@ -1121,8 +1124,16 @@ class _LevelScreenState extends State<LevelScreen>
 
     // Three visible stars: win, the habit star (alternates per level:
     // tested before fighting / explained to the Profe), level challenge.
-    final habit = habitIsQuiz(widget.level)
-        ? (widget.examMode || await _habitQuiz())
+    final hasQuiz = habitIsQuiz(widget.level);
+    final quiz =
+        hasQuiz && !widget.examMode ? await _habitQuiz() : _QuizResult.notAsked;
+    final quizCorrect = switch (quiz) {
+      _QuizResult.correct => true,
+      _QuizResult.incorrect => false,
+      _ => null
+    };
+    final habit = hasQuiz
+        ? quiz == _QuizResult.correct || quiz == _QuizResult.notAsked
         : _triedSample;
     if (!mounted) return;
     final challenge = challengeMet(
@@ -1175,11 +1186,20 @@ class _LevelScreenState extends State<LevelScreen>
     final newCats = rewardCat
         ? Progress.instance.checkCatUnlocks()
         : Progress.instance.checkCatUnlocks(milestonesOnly: true);
-    // Gorrito Gatuno: 3 stars on the first battle of the visit.
-    final hats = stars == 3 && _attemptsThisSession == 1
-        ? Progress.instance.awardHat(widget.level.id, notebook: widget.notebook)
-        : 0;
-    final hat = hats > 0;
+    final hats = Progress.instance.awardWinHats(widget.level.id,
+        firstBattle: _attemptsThisSession == 1,
+        stars: stars,
+        notebook: widget.notebook,
+        quizCorrect: quizCorrect);
+    if (widget.notebook) {
+      Cloud.instance.log('notebook_reward', levelId: widget.level.id, data: {
+        'attempt': _attemptsThisSession,
+        'stars': stars,
+        'quiz_correct': quizCorrect,
+        'notebook_caps': hats.notebook,
+        'regular_caps': hats.regular,
+      });
+    }
     final gift = !replay && Progress.instance.claimNewLevelGift();
     if (wasReview) {
       Cloud.instance.log(
@@ -1231,9 +1251,11 @@ class _LevelScreenState extends State<LevelScreen>
     if (!mounted) return;
     if (!advance) await showCatNotices(context);
     if (!mounted) return;
-    if (hat && mounted) {
+    if (hats.regular + hats.notebook > 0 && mounted) {
       await HatCelebration.showLevelReward(context,
-          hats: hats, total: Progress.instance.hats);
+          regular: hats.regular,
+          notebook: hats.notebook,
+          total: Progress.instance.hats);
       if (!mounted) return;
     }
     if (gift && mounted) {
@@ -1303,7 +1325,7 @@ class _LevelScreenState extends State<LevelScreen>
   bool _triedSample = false;
 
   /// "Explain it to the Profe": pick what the code prints for sample 1.
-  Future<bool> _habitQuiz() async {
+  Future<_QuizResult> _habitQuiz() async {
     final l = L.instance;
     final pt = _problem;
     if (pt != null && l.isEs && pt.opts.length >= 3) return _reasonQuiz(pt);
@@ -1319,7 +1341,7 @@ class _LevelScreenState extends State<LevelScreen>
             t.output.trim().length <= 30 &&
             !t.output.trim().contains('\n'))
         .toList();
-    if (fresh.isEmpty) return true;
+    if (fresh.isEmpty) return _QuizResult.notAsked;
     final s = fresh[math.Random().nextInt(fresh.length)];
     final right = s.output.trim();
     final n = int.tryParse(right);
@@ -1330,7 +1352,7 @@ class _LevelScreenState extends State<LevelScreen>
             if (reversed != right) reversed,
             if (right.toLowerCase() != right) right.toLowerCase(),
           ];
-    if (wrongs.isEmpty) return true;
+    if (wrongs.isEmpty) return _QuizResult.notAsked;
     final opts = {right, ...wrongs}.toList()..shuffle();
     final pick = await showDialog<String>(
       context: context,
@@ -1370,6 +1392,7 @@ class _LevelScreenState extends State<LevelScreen>
         ],
       ),
     );
+    if (pick == null || !mounted) return _QuizResult.skipped;
     final ok = pick == right;
     Cloud.instance.log('habit_quiz',
         levelId: widget.level.id, data: {'ok': ok, 'input': s.input.trim()});
@@ -1380,12 +1403,12 @@ class _LevelScreenState extends State<LevelScreen>
             'Close, kitty 😼. It prints $right. Trace your code with a finger, like a cat chasing a laser!'),
       ]);
     }
-    return ok;
+    return ok ? _QuizResult.correct : _QuizResult.incorrect;
   }
 
   /// "¿Qué hace tu código?": pick the sentence that describes it (3–4
   /// text options) or, if he prefers, write how he reasoned.
-  Future<bool> _reasonQuiz(ProblemText pt) async {
+  Future<_QuizResult> _reasonQuiz(ProblemText pt) async {
     const write = '\u0000write';
     final right = pt.opts.first;
     final opts = [...pt.opts]..shuffle();
@@ -1437,9 +1460,10 @@ class _LevelScreenState extends State<LevelScreen>
         ),
       ),
     );
-    if (!mounted) return false;
+    if (!mounted || pick == null) return _QuizResult.skipped;
     if (pick == write) {
       final text = await _writeReasoning();
+      if (!mounted) return _QuizResult.skipped;
       final ok = text != null;
       Cloud.instance.log('habit_quiz', levelId: widget.level.id, data: {
         'ok': ok,
@@ -1453,13 +1477,13 @@ class _LevelScreenState extends State<LevelScreen>
               'mandarlo.',
         ]);
       }
-      return ok;
+      return ok ? _QuizResult.correct : _QuizResult.skipped;
     }
     final ok = pick == right;
     Cloud.instance.log('habit_quiz', levelId: widget.level.id, data: {
       'ok': ok,
       'mode': 'pick',
-      'pick': pt.opts.indexOf(pick ?? ''),
+      'pick': pt.opts.indexOf(pick),
     });
     if (!ok && mounted) {
       await ProfessorDialog.show(context, [
@@ -1467,7 +1491,7 @@ class _LevelScreenState extends State<LevelScreen>
             'paso a paso con el dedo, como gato persiguiendo un láser.',
       ]);
     }
-    return ok;
+    return ok ? _QuizResult.correct : _QuizResult.incorrect;
   }
 
   Future<String?> _writeReasoning() {
@@ -2190,7 +2214,8 @@ class _LevelScreenState extends State<LevelScreen>
             child: OutlinedButton.icon(
               onPressed: () => openGeminiTutor(context,
                   level: widget.level,
-                  problem: _tutorProblem,
+                  notebook: widget.notebook,
+                  problem: widget.notebook ? '' : _tutorProblem,
                   code: () => _currentCode,
                   fails: () => _failStreak),
               icon: const Text('✨'),
