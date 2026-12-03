@@ -27,4 +27,16 @@ void main() {
     expect(p.claimHuntPrize(spots), isFalse);
     expect(p.hats, hats + Progress.kHuntHats);
   });
+
+  test('resetting progress lets the prize be won again', () async {
+    final p = Progress.instance;
+    final spots = ChristmasFind.values.map((s) => s.name).toList();
+    spots.forEach(p.findChristmas);
+    expect(p.claimHuntPrize(spots), isTrue);
+    await p.reset();
+    expect(p.huntPrizeClaimed, isFalse);
+    expect(p.hats, 0);
+    spots.forEach(p.findChristmas);
+    expect(p.claimHuntPrize(spots), isTrue);
+  });
 }
