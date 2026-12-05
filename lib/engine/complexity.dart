@@ -32,6 +32,15 @@ class Complexity {
             'super fast! That is how binary search works.',
       );
     }
+    if (maxLoops == 1 && _hasSqrtLoop(clean)) {
+      return (
+        notation: 'O(√n)',
+        es: 'Tu bucle se detiene en la raíz de n (d * d <= n): con '
+            'n = 1 000 000 da solo 1 000 vueltas.',
+        en: 'Your loop stops at the square root of n (d * d <= n): with '
+            'n = 1,000,000 it takes only 1,000 steps.',
+      );
+    }
     if (maxLoops == 1) {
       return (
         notation: 'O(n)',
@@ -122,6 +131,11 @@ class Complexity {
     }
     return best;
   }
+
+  /// A loop bounded by the square root: `d * d <= n` or `sqrt(n)`.
+  static bool _hasSqrtLoop(String code) =>
+      RegExp(r'\b(for|while)\s*\([^{]{0,80}?(\b(\w+)\s*\*\s*\3\s*<|sqrt\s*\()')
+          .hasMatch(code);
 
   /// Detect a loop that shrinks its range geometrically:
   /// `i /= 2`, `lo = mid + 1`, `hi = mid - 1`, `b /= 2`…

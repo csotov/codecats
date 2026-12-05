@@ -30,4 +30,17 @@ void main() {
       expect(challengeMet(l, fights: 1, codeRank: 4), isFalse);
     }
   });
+  test('trying every divisor up to n misses the √n challenge', () {
+    const slow = 'bool p(int n){ if (n < 2) return false; '
+        'for (int d = 2; d < n; d++) if (n % d == 0) return false; '
+        'return true; }';
+    const fast = 'bool p(int n){ if (n < 2) return false; '
+        'for (int d = 2; (long long)d * d <= n; d++) '
+        'if (n % d == 0) return false; return true; }';
+    final l = _level('w5l8');
+    int rank(String c) => bigORank(Complexity.analyze(c).notation);
+    expect(Complexity.analyze(fast).notation, 'O(√n)');
+    expect(challengeMet(l, fights: 1, codeRank: rank(fast)), isTrue);
+    expect(challengeMet(l, fights: 1, codeRank: rank(slow)), isFalse);
+  });
 }
