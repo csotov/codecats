@@ -47,10 +47,10 @@ int worldNumberOf(Level level) {
 int bigORank(String notation) => switch (notation) {
       'O(1)' => 0,
       'O(log n)' => 1,
-      'O(√n)' => 1,
-      'O(n)' || 'O(n log n)' || 'O(V+E)' => 2,
-      'O(n²)' || 'O(n·m)' || 'O(n log log n)' => 3,
-      _ => 4,
+      'O(√n)' => 2,
+      'O(n)' || 'O(n log n)' || 'O(V+E)' => 3,
+      'O(n²)' || 'O(n·m)' || 'O(n log log n)' => 4,
+      _ => 5,
     };
 
 ChallengeKind challengeOf(Level level) {

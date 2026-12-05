@@ -133,9 +133,9 @@ class Complexity {
   }
 
   /// A loop bounded by the square root: `d * d <= n` or `sqrt(n)`.
-  static bool _hasSqrtLoop(String code) =>
-      RegExp(r'\b(for|while)\s*\([^{]{0,80}?(\b(\w+)\s*\*\s*\3\s*<|sqrt\s*\()')
-          .hasMatch(code);
+  static bool _hasSqrtLoop(String code) => RegExp(
+          r'\b(for|while)\s*\([^{]{0,80}?(\b(\w+)\s*\*\s*\3\s*<|\b(\w+)\s*<=?\s*\w+\s*/\s*\4\b|sqrt\s*\()')
+      .hasMatch(code);
 
   /// Detect a loop that shrinks its range geometrically:
   /// `i /= 2`, `lo = mid + 1`, `hi = mid - 1`, `b /= 2`…

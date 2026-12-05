@@ -27,7 +27,7 @@ void main() {
       final l = _level(id);
       expect(challengeText(l), contains('O(n²)'));
       expect(challengeMet(l, fights: 1, codeRank: rank), isTrue);
-      expect(challengeMet(l, fights: 1, codeRank: 4), isFalse);
+      expect(challengeMet(l, fights: 1, codeRank: 5), isFalse);
     }
   });
   test('trying every divisor up to n misses the √n challenge', () {
@@ -42,5 +42,13 @@ void main() {
     expect(Complexity.analyze(fast).notation, 'O(√n)');
     expect(challengeMet(l, fights: 1, codeRank: rank(fast)), isTrue);
     expect(challengeMet(l, fights: 1, codeRank: rank(slow)), isFalse);
+  });
+
+  test('n / d bounds count as √n, and √n misses a log n goal', () {
+    const div = 'bool p(int n){ for (int d = 2; d <= n / d; d++) '
+        'if (n % d == 0) return false; return true; }';
+    expect(Complexity.analyze(div).notation, 'O(√n)');
+    expect(bigORank('O(√n)'), greaterThan(bigORank('O(log n)')));
+    expect(bigORank('O(√n)'), lessThan(bigORank('O(n)')));
   });
 }
