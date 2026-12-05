@@ -3,7 +3,56 @@ import 'package:codecats/services/progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+extension on Progress {
+  int awardHat(String id, {bool notebook = false}) {
+    final h = awardWinHats(id,
+        firstBattle: true, stars: 3, notebook: notebook, quizCorrect: null);
+    return h.regular + h.notebook;
+  }
+}
+
 void main() {
+  test('quiz replay pays 3 or 5 according to this answer, never twice',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    final before = p.coins;
+    const boss = 'w1l10';
+    p.of(boss).stars = 3;
+    ({int regular, int notebook}) win(bool? quiz,
+            {int stars = 2, bool first = true, bool notebook = true}) =>
+        p.awardWinHats(boss,
+            firstBattle: first,
+            stars: stars,
+            notebook: notebook,
+            quizCorrect: quiz);
+    expect(win(false, notebook: false).notebook, 0);
+    expect(win(false, first: false).notebook, 0);
+    expect(win(null).notebook, 0);
+    expect(win(false), (regular: 0, notebook: 3));
+    expect(p.claimNotebookTopUp(), 0);
+    final partial = p.toSnapshot();
+    expect(win(false).notebook, 0);
+    expect(p.notebookPrizes, 1);
+    expect(win(true).notebook, 2);
+    expect(win(true, stars: 3), (regular: 1, notebook: 0));
+    final full = p.toSnapshot();
+    p.mergeSnapshotForTest(partial);
+    expect(p.hats, 6);
+    expect(p.coins, before + 6 * Progress.kHatCoins);
+    await p.reset();
+    p.mergeSnapshotForTest(partial);
+    p.mergeSnapshotForTest(full);
+    expect(p.hats, 6);
+    expect(p.claimNotebookTopUp(), 0);
+    expect(win(false).notebook, 0);
+    await p.reset();
+    expect(win(true), (regular: 0, notebook: 5));
+    expect(win(false).notebook, 0);
+    expect(p.hats, 5);
+  });
   test('coin cats arrive without a draw once the purse is big enough',
       () async {
     SharedPreferences.setMockInitialValues({});
@@ -117,6 +166,37 @@ void main() {
     p.mergeSnapshotForTest(snapshot);
     expect(p.coins, spent);
     expect(p.claimNotebookTopUp(), 0);
+  });
+
+  test(
+      'merging current three and five cap receipts does not refund spent coins',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    final partial = {
+      'mc': 100,
+      'lv': {
+        'x': {'sm': 64}
+      }
+    };
+    final spent = {
+      'mc': 100,
+      'lv': {
+        'x': {'sm': 16 | 32 | 64}
+      }
+    };
+    for (final snapshots in [
+      [partial, spent],
+      [spent, partial]
+    ]) {
+      await p.reset();
+      for (final snapshot in snapshots) {
+        p.mergeSnapshotForTest(snapshot);
+      }
+      expect(p.coins, 100);
+      expect(p.hats, 5);
+    }
   });
 
   test('5 caps trade for one of the next tier', () async {
