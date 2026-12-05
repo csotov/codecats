@@ -224,6 +224,10 @@ const _byWorld = <String, String>{
 };
 
 const _byLevel = <String, String>{
+  'w3l9': 'n2',
+  'w3l25': 'n2',
+  'w7l23': 'nm',
+  'w13l25': 'nm',
   'w5l6': 'exp',
   'w5l8': 'sqrtn',
   'w5l10': 'sqrtn',

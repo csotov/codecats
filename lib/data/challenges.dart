@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import '../l10n.dart';
 import '../models.dart';
+import '../engine/complexity.dart';
 import 'complexity.dart';
+import 'ref_solutions.dart';
 import 'worlds.dart';
 
 /// The third star: a visible challenge per level that gets a little
@@ -56,9 +60,19 @@ ChallengeKind challengeOf(Level level) {
   return loops && w >= 3 ? ChallengeKind.bigO : ChallengeKind.fewFights;
 }
 
+final _refRank = <String, int>{};
+
+/// The code heuristic can't tell √n or log n loops apart from plain ones,
+/// so the intended solution's own reading also counts as the goal.
+int _rankOfRef(String levelId) {
+  final ref = refSolution(levelId);
+  return ref == null ? 0 : bigORank(Complexity.analyze(ref).notation);
+}
+
 /// Whether the winning code and battle count meet the challenge.
 bool challengeMet(Level level, {required int fights, required int codeRank}) {
-  final target = bigORank(complexityOf(level).notation);
+  final target = math.max(bigORank(complexityOf(level).notation),
+      _refRank.putIfAbsent(level.id, () => _rankOfRef(level.id)));
   final fightsOk = fights <= 2;
   final bigOk = codeRank <= target;
   return switch (challengeOf(level)) {

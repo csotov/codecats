@@ -1,0 +1,33 @@
+import 'package:codecats/data/challenges.dart';
+import 'package:codecats/data/ref_solutions.dart';
+import 'package:codecats/data/worlds.dart';
+import 'package:codecats/engine/complexity.dart';
+import 'package:codecats/models.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Level _level(String id) =>
+    kWorlds.expand((w) => w.levels).firstWhere((l) => l.id == id);
+
+void main() {
+  test('the reference solution earns every Big O challenge', () {
+    for (final l in kWorlds.expand((w) => w.levels)) {
+      final ref = refSolution(l.id);
+      if (ref == null) continue;
+      final rank = bigORank(Complexity.analyze(ref).notation);
+      expect(challengeMet(l, fights: 1, codeRank: rank), isTrue, reason: l.id);
+    }
+  });
+
+  test('drawing a triangle asks for O(n²), not O(n)', () {
+    const code = '#include <iostream>\nusing namespace std;\nint main() {\n'
+        'int n; cin >> n;\nfor (int i = 1; i <= n; i++) {\n'
+        'for (int j = 1; j <= i; j++) { cout << "*"; }\ncout << "\\n";\n}\n}';
+    final rank = bigORank(Complexity.analyze(code).notation);
+    for (final id in ['w3l9', 'w3l25']) {
+      final l = _level(id);
+      expect(challengeText(l), contains('O(n²)'));
+      expect(challengeMet(l, fights: 1, codeRank: rank), isTrue);
+      expect(challengeMet(l, fights: 1, codeRank: 4), isFalse);
+    }
+  });
+}
