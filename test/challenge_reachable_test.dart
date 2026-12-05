@@ -64,4 +64,10 @@ void main() {
         'for (int d{(int)sqrt(n)}; d <= n; d++) c++; cout << c; }';
     expect(Complexity.analyze(code).notation, 'O(n)');
   });
+
+  test('a √n bound saved in a variable counts as √n', () {
+    const code = 'bool p(int n){ for (int d = 2, lim = sqrt(n); d <= lim; d++) '
+        'if (n % d == 0) return false; return true; }';
+    expect(Complexity.analyze(code).notation, 'O(√n)');
+  });
 }

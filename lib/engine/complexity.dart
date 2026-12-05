@@ -137,6 +137,10 @@ class Complexity {
   static bool _hasSqrtLoop(String code) {
     final bound = RegExp(
         r'\b(\w+)\s*\*\s*\1\s*<|\b(\w+)\s*<=?\s*\w+\s*/\s*\2\b|sqrt\s*\(');
+    final roots = RegExp(r'\b(\w+)\s*(=|\{)[^;{}=,]*?sqrt\s*\(')
+        .allMatches(code)
+        .map((m) => m[1]!)
+        .toSet();
     for (final m in RegExp(r'\b(for|while)\s*\(').allMatches(code)) {
       var depth = 1, i = m.end;
       while (i < code.length && depth > 0) {
@@ -148,6 +152,9 @@ class Complexity {
       // A for loop's bound is its condition, not where it starts.
       final cond = head.length == 3 ? head[1] : head.join(';');
       if (bound.hasMatch(cond)) return true;
+      if (roots.any((r) => RegExp('<=?\\s*$r\\b').hasMatch(cond))) {
+        return true;
+      }
     }
     return false;
   }
