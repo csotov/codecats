@@ -137,10 +137,14 @@ class Complexity {
   static bool _hasSqrtLoop(String code) {
     final bound = RegExp(
         r'\b(\w+)\s*\*\s*\1\s*<|\b(\w+)\s*<=?\s*\w+\s*/\s*\2\b|sqrt\s*\(');
-    final roots = RegExp(r'\b(\w+)\s*(=|\{)[^;{}=,]*?sqrt\s*\(')
-        .allMatches(code)
-        .map((m) => m[1]!)
-        .toSet();
+    // Variables whose every assignment takes a square root.
+    final assigns = RegExp(r'\b(\w+)\s*(?:=(?!=)|\{)([^;{}=,]*)');
+    final roots = <String>{}, others = <String>{};
+    for (final m in assigns.allMatches(code)) {
+      (m[2]!.contains(RegExp(r'sqrt\s*\(')) ? roots : others).add(m[1]!);
+    }
+    roots.removeAll(others);
+    var loops = 0;
     for (final m in RegExp(r'\b(for|while)\s*\(').allMatches(code)) {
       var depth = 1, i = m.end;
       while (i < code.length && depth > 0) {
@@ -151,12 +155,12 @@ class Complexity {
       final head = code.substring(m.end, i - 1).split(';');
       // A for loop's bound is its condition, not where it starts.
       final cond = head.length == 3 ? head[1] : head.join(';');
-      if (bound.hasMatch(cond)) return true;
-      if (roots.any((r) => RegExp('<=?\\s*$r\\b').hasMatch(cond))) {
-        return true;
-      }
+      loops++;
+      final sqrtBound = bound.hasMatch(cond) ||
+          roots.any((r) => RegExp('<=?\\s*$r\\b').hasMatch(cond));
+      if (!sqrtBound) return false;
     }
-    return false;
+    return loops > 0;
   }
 
   /// Detect a loop that shrinks its range geometrically:

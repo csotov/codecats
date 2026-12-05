@@ -70,4 +70,15 @@ void main() {
         'if (n % d == 0) return false; return true; }';
     expect(Complexity.analyze(code).notation, 'O(√n)');
   });
+
+  test('a reassigned bound or a second loop to n is not √n', () {
+    const reassigned = 'bool p(int n){ int lim = sqrt(n); lim = n / 2; '
+        'for (int d = 2; d <= lim; d++) if (n % d == 0) return false; '
+        'return true; }';
+    const twoLoops = 'int main(){ int n, c = 0; cin >> n; '
+        'for (int d = 1; d * d <= n; d++) if (n % d == 0) c++; '
+        'for (int d = 1; d <= n; d++) if (n % d == 0) c++; cout << c; }';
+    expect(Complexity.analyze(reassigned).notation, 'O(n)');
+    expect(Complexity.analyze(twoLoops).notation, 'O(n)');
+  });
 }
