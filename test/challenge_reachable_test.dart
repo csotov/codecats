@@ -51,4 +51,11 @@ void main() {
     expect(bigORank('O(√n)'), greaterThan(bigORank('O(log n)')));
     expect(bigORank('O(√n)'), lessThan(bigORank('O(n)')));
   });
+
+  test('a √n filter inside a loop to n is still O(n)', () {
+    const code = 'int main(){ int n, c = 0; cin >> n; '
+        'for (int d = 1; d <= n; d++) if (n % d == 0 && d <= n / d) c++; '
+        'cout << c; }';
+    expect(Complexity.analyze(code).notation, 'O(n)');
+  });
 }

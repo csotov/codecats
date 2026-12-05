@@ -132,10 +132,22 @@ class Complexity {
     return best;
   }
 
-  /// A loop bounded by the square root: `d * d <= n` or `sqrt(n)`.
-  static bool _hasSqrtLoop(String code) => RegExp(
-          r'\b(for|while)\s*\([^{]{0,80}?(\b(\w+)\s*\*\s*\3\s*<|\b(\w+)\s*<=?\s*\w+\s*/\s*\4\b|sqrt\s*\()')
-      .hasMatch(code);
+  /// A loop bounded by the square root: `d * d <= n`, `d <= n / d` or
+  /// `sqrt(n)`, looking only inside the loop's own parentheses.
+  static bool _hasSqrtLoop(String code) {
+    final bound = RegExp(
+        r'\b(\w+)\s*\*\s*\1\s*<|\b(\w+)\s*<=?\s*\w+\s*/\s*\2\b|sqrt\s*\(');
+    for (final m in RegExp(r'\b(for|while)\s*\(').allMatches(code)) {
+      var depth = 1, i = m.end;
+      while (i < code.length && depth > 0) {
+        if (code[i] == '(') depth++;
+        if (code[i] == ')') depth--;
+        i++;
+      }
+      if (bound.hasMatch(code.substring(m.end, i))) return true;
+    }
+    return false;
+  }
 
   /// Detect a loop that shrinks its range geometrically:
   /// `i /= 2`, `lo = mid + 1`, `hi = mid - 1`, `b /= 2`…
