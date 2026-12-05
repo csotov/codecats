@@ -141,7 +141,11 @@ void main() {
     // The redo (due tomorrow) leads to one more in 3 days, then done.
     final lp = pr.of('w2l4');
     lp.reviewDue = lp.reviewDue - 1;
+    expect(pr.redoPending('w2l4'), isTrue);
+    // Replaying from the map (all hints available) does not count.
     pr.recordSolve('w2l4', 100, 3);
+    expect(lp.reviewStage, 1);
+    pr.recordSolve('w2l4', 100, 3, notebook: true);
     expect(lp.reviewStage, 2);
     expect(pr.daysUntilReview('w2l4'), 3);
   });
@@ -165,5 +169,28 @@ void main() {
       ..sort();
     expect(days, [1, 1, 1, 2]);
     expect(pr.upcomingReviews, isNot(contains('w3l9')));
+  });
+
+  test('syncing an old finished ladder keeps a fresh redo', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    final lp = pr.of('w3l5')
+      ..solved = true
+      ..hintsBought = 5
+      ..failDay = 10
+      ..reviewStage = 3
+      ..reviewDue = 20;
+    expect(pr.scheduleOldRedos(), 1);
+    final due = lp.reviewDue;
+    pr.mergeSnapshotForTest({
+      'lv': {
+        'w3l5': {'s': true, 'st': 3, 'hb': 5, 'fd': 10, 'rs': 3, 'rv': 20},
+      },
+    });
+    expect(lp.reviewStage, 1);
+    expect(lp.reviewDue, due);
+    expect(pr.redoPending('w3l5'), isTrue);
   });
 }

@@ -65,10 +65,14 @@ Route<void> bonusRoute(Level level) {
   final code = Progress.instance.of(level.id).code;
   final lines = code.split('\n');
   final body = _bodyLines(lines);
+  final redo = Progress.instance.redoPending(level.id);
   final variants = <BonusVariant>[
-    if (mutateCode(code, math.Random(1)) != null) BonusVariant.findBug,
-    if (body.length >= 3) BonusVariant.reorder,
-    if (code.contains('cout') && level.samples.isNotEmpty) BonusVariant.predict,
+    if (!redo) ...[
+      if (mutateCode(code, math.Random(1)) != null) BonusVariant.findBug,
+      if (body.length >= 3) BonusVariant.reorder,
+      if (code.contains('cout') && level.samples.isNotEmpty)
+        BonusVariant.predict,
+    ],
   ];
   if (variants.isEmpty) {
     return MaterialPageRoute(

@@ -1131,6 +1131,7 @@ class _LevelScreenState extends State<LevelScreen>
       codeMode: !_usesBlocks || _promotedToCode,
       boss: widget.level.boss,
       mask: mask,
+      notebook: widget.notebook,
     );
     if (widget.notebook &&
         !Progress.instance.lastRedoScheduled &&
