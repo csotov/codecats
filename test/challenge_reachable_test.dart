@@ -58,4 +58,10 @@ void main() {
         'cout << c; }';
     expect(Complexity.analyze(code).notation, 'O(n)');
   });
+
+  test('starting at √n and walking to n is still O(n)', () {
+    const code = 'int main(){ int n, c = 0; cin >> n; '
+        'for (int d{(int)sqrt(n)}; d <= n; d++) c++; cout << c; }';
+    expect(Complexity.analyze(code).notation, 'O(n)');
+  });
 }

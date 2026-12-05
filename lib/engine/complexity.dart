@@ -133,7 +133,7 @@ class Complexity {
   }
 
   /// A loop bounded by the square root: `d * d <= n`, `d <= n / d` or
-  /// `sqrt(n)`, looking only inside the loop's own parentheses.
+  /// `sqrt(n)`, looking only at the loop's condition.
   static bool _hasSqrtLoop(String code) {
     final bound = RegExp(
         r'\b(\w+)\s*\*\s*\1\s*<|\b(\w+)\s*<=?\s*\w+\s*/\s*\2\b|sqrt\s*\(');
@@ -144,7 +144,10 @@ class Complexity {
         if (code[i] == ')') depth--;
         i++;
       }
-      if (bound.hasMatch(code.substring(m.end, i))) return true;
+      final head = code.substring(m.end, i - 1).split(';');
+      // A for loop's bound is its condition, not where it starts.
+      final cond = head.length == 3 ? head[1] : head.join(';');
+      if (bound.hasMatch(cond)) return true;
     }
     return false;
   }
