@@ -112,4 +112,58 @@ void main() {
       }
     }
   });
+
+  test('a level won with the code hint comes back tomorrow, then in 3 days',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    pr.coins = 1000;
+    for (var i = 0; i < Progress.kRedoHint - 1; i++) {
+      pr.buyHint('w2l3');
+    }
+    pr.recordSolve('w2l3', 100, 3);
+    expect(pr.lastRedoScheduled, isFalse);
+    expect(pr.upcomingReviews, isEmpty);
+    pr.buyHint('w2l4');
+    pr.buyHint('w2l4');
+    pr.buyHint('w2l4');
+    pr.buyHint('w2l4');
+    pr.recordSolve('w2l4', 100, 3);
+    expect(pr.lastRedoScheduled, isTrue);
+    expect(pr.upcomingReviews, ['w2l4']);
+    expect(pr.daysUntilReview('w2l4'), 1);
+    // Replaying today neither reschedules nor advances it.
+    pr.recordSolve('w2l4', 100, 3);
+    expect(pr.lastRedoScheduled, isFalse);
+    expect(pr.of('w2l4').reviewStage, 1);
+    // The redo (due tomorrow) leads to one more in 3 days, then done.
+    final lp = pr.of('w2l4');
+    lp.reviewDue = lp.reviewDue - 1;
+    pr.recordSolve('w2l4', 100, 3);
+    expect(lp.reviewStage, 2);
+    expect(pr.daysUntilReview('w2l4'), 3);
+  });
+
+  test('old copied levels are scheduled three per day', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    for (var i = 1; i <= 4; i++) {
+      final p = pr.of('w3l$i');
+      p.solved = true;
+      p.hintsBought = 5;
+    }
+    pr.of('w3l9')
+      ..solved = true
+      ..hintsBought = 2;
+    expect(pr.scheduleOldRedos(), 4);
+    expect(pr.scheduleOldRedos(), 0);
+    final days = [for (var i = 1; i <= 4; i++) pr.daysUntilReview('w3l$i')]
+      ..sort();
+    expect(days, [1, 1, 1, 2]);
+    expect(pr.upcomingReviews, isNot(contains('w3l9')));
+  });
 }

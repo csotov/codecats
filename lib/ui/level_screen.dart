@@ -1132,6 +1132,11 @@ class _LevelScreenState extends State<LevelScreen>
       boss: widget.level.boss,
       mask: mask,
     );
+    if (Progress.instance.lastRedoScheduled) {
+      Cloud.instance.log('redo_scheduled', levelId: widget.level.id, data: {
+        'hints': Progress.instance.of(widget.level.id).hintsBought,
+      });
+    }
     final newCats = rewardCat
         ? Progress.instance.checkCatUnlocks()
         : Progress.instance.checkCatUnlocks(milestonesOnly: true);

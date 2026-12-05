@@ -1141,9 +1141,11 @@ class Progress extends ChangeNotifier {
       if (p.reviewStage == 0 || today >= p.reviewDue) {
         if (p.reviewStage >= 1) _bumpDay(3);
         p.reviewStage++;
-        p.reviewDue = today + (p.reviewStage == 1 ? 3 : 10);
+        p.reviewDue =
+            today + (p.reviewStage == 1 || p.starMask & kRedoBit != 0 ? 3 : 10);
       }
     }
+    lastRedoScheduled = _scheduleRedo(p, _epochDay(DateTime.now()) + 1);
     streak++;
     _bumpDayStreak();
     _lastSolve = _SolveCtx(
@@ -1586,6 +1588,43 @@ class Progress extends ChangeNotifier {
     _save();
     notifyListeners();
     return prize;
+  }
+
+  /// A level won after hint [kRedoHint] (the code itself) comes back to
+  /// the error notebook to be written from scratch: tomorrow, then 3 days
+  /// later. [kRedoBit] marks it so it is scheduled only once.
+  static const kRedoHint = 4;
+  static const kRedoBit = 128;
+
+  /// Whether the last [recordSolve] sent the level to be redone.
+  bool lastRedoScheduled = false;
+
+  bool _scheduleRedo(LevelProgress p, int due) {
+    if (!p.solved || p.hintsBought < kRedoHint) return false;
+    if (p.starMask & kRedoBit != 0) return false;
+    p.starMask |= kRedoBit;
+    // A level already climbing the notebook ladder keeps its date.
+    if (p.failDay > 0 && p.reviewStage < 3) return true;
+    p.failDay = due - 1;
+    p.reviewStage = 1;
+    p.reviewDue = due;
+    return true;
+  }
+
+  /// Levels copied from hints before this rule existed: three per day
+  /// from tomorrow, so the notebook does not fill up at once.
+  int scheduleOldRedos() {
+    final first = _epochDay(DateTime.now()) + 1;
+    var n = 0;
+    for (final e in levels.entries) {
+      if (Halloween.isEventLevel(e.key)) continue;
+      if (_scheduleRedo(e.value, first + n ~/ 3)) n++;
+    }
+    if (n > 0) {
+      _save();
+      notifyListeners();
+    }
+    return n;
   }
 
   /// Receipt for the extra caps, separate from a level's normal cap.
