@@ -81,4 +81,16 @@ void main() {
     expect(Complexity.analyze(reassigned).notation, 'O(n)');
     expect(Complexity.analyze(twoLoops).notation, 'O(n)');
   });
+
+  test('√n bounds declared in an else or after a fixed loop still count', () {
+    const inElse = 'bool p(int n){ if (n < 2) return false; else '
+        '{ int lim = sqrt(n); for (int d = 2; d <= lim; d++) '
+        'if (n % d == 0) return false; } return true; }';
+    const fixedFirst = 'bool p(int n){ for (int d = 2; d <= 3; d++) '
+        'if (n % d == 0 && n != d) return false; '
+        'for (int d = 5; d * d <= n; d++) if (n % d == 0) return false; '
+        'return true; }';
+    expect(Complexity.analyze(inElse).notation, 'O(√n)');
+    expect(Complexity.analyze(fixedFirst).notation, 'O(√n)');
+  });
 }

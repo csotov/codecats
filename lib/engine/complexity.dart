@@ -138,10 +138,11 @@ class Complexity {
     final bound = RegExp(
         r'\b(\w+)\s*\*\s*\1\s*<|\b(\w+)\s*<=?\s*\w+\s*/\s*\2\b|sqrt\s*\(');
     // Variables whose every assignment takes a square root.
-    final assigns = RegExp(r'\b(\w+)\s*(?:=(?!=)|\{)([^;{}=,]*)');
+    final assigns = RegExp(r'\b(\w+)\s*(?:=(?!=)([^;{}=,]*)|\{([^;{}]*)\})');
     final roots = <String>{}, others = <String>{};
     for (final m in assigns.allMatches(code)) {
-      (m[2]!.contains(RegExp(r'sqrt\s*\(')) ? roots : others).add(m[1]!);
+      final value = m[2] ?? m[3]!;
+      (value.contains(RegExp(r'sqrt\s*\(')) ? roots : others).add(m[1]!);
     }
     roots.removeAll(others);
     var loops = 0;
@@ -155,6 +156,8 @@ class Complexity {
       final head = code.substring(m.end, i - 1).split(';');
       // A for loop's bound is its condition, not where it starts.
       final cond = head.length == 3 ? head[1] : head.join(';');
+      // A loop up to a fixed number (e.g. d <= 3) does not grow with n.
+      if (RegExp(r'^[^<>]*<=?\s*\d+\s*$').hasMatch(cond)) continue;
       loops++;
       final sqrtBound = bound.hasMatch(cond) ||
           roots.any((r) => RegExp('<=?\\s*$r\\b').hasMatch(cond));
