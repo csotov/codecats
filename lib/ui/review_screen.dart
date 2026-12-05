@@ -242,6 +242,15 @@ class _ReviewScreenState extends State<ReviewScreen> {
     } else if (lp.reviewStage >= 3) {
       status = l.pick('Repasos completos', 'Reviews complete');
       color = AppTheme.good;
+    } else if (lp.starMask & Progress.kRedoBit != 0) {
+      final when = days > 0
+          ? l.pick(days == 1 ? 'mañana' : 'en $days días',
+              days == 1 ? 'tomorrow' : 'in $days days')
+          : l.pick('¡hoy!', 'today!');
+      status = l.pick(
+          'Escribilo vos solo, sin copiar · ${lp.reviewStage}/2 · $when',
+          'Write it on your own, no copying · ${lp.reviewStage}/2 · $when');
+      color = days > 0 ? AppTheme.textLo : AppTheme.accent2;
     } else if (days > 0) {
       status = l.pick('Repaso ${lp.reviewStage}/2 · en $days días',
           'Review ${lp.reviewStage}/2 · in $days days');
