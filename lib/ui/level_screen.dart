@@ -1131,7 +1131,23 @@ class _LevelScreenState extends State<LevelScreen>
       codeMode: !_usesBlocks || _promotedToCode,
       boss: widget.level.boss,
       mask: mask,
+      notebook: widget.notebook,
     );
+    if (widget.notebook &&
+        !Progress.instance.lastRedoScheduled &&
+        Progress.instance.of(widget.level.id).starMask & Progress.kRedoBit !=
+            0) {
+      Cloud.instance.log('redo_win', levelId: widget.level.id, data: {
+        'stage': Progress.instance.of(widget.level.id).reviewStage,
+        'hints_seen': math.min(_hintsShown, _hintCap),
+        'stars': stars,
+      });
+    }
+    if (Progress.instance.lastRedoScheduled) {
+      Cloud.instance.log('redo_scheduled', levelId: widget.level.id, data: {
+        'hints': Progress.instance.of(widget.level.id).hintsBought,
+      });
+    }
     final newCats = rewardCat
         ? Progress.instance.checkCatUnlocks()
         : Progress.instance.checkCatUnlocks(milestonesOnly: true);

@@ -87,6 +87,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
+    Progress.instance.scheduleOldRedos();
     // Goal badges pop up as soon as the player is back on the map.
     _badgeTick = Timer.periodic(const Duration(seconds: 2), (_) async {
       if (_badgePopup || !mounted) return;

@@ -972,9 +972,19 @@ class Progress extends ChangeNotifier {
         p.attempts = math.max(p.attempts, r.attempts);
         p.hintsBought = math.max(p.hintsBought, r.hintsBought);
         p.hintUsed = p.hintUsed || r.hintUsed;
-        p.failDay = math.max(p.failDay, r.failDay);
-        p.reviewStage = math.max(p.reviewStage, r.reviewStage);
-        p.reviewDue = math.max(p.reviewDue, r.reviewDue);
+        // The side that just scheduled a redo owns the ladder, so an older
+        // finished ladder on the other side does not cancel it.
+        final localRedo = p.starMask & kRedoBit != 0;
+        final remoteRedo = r.starMask & kRedoBit != 0;
+        if (remoteRedo && !localRedo) {
+          p.failDay = r.failDay;
+          p.reviewStage = r.reviewStage;
+          p.reviewDue = r.reviewDue;
+        } else if (localRedo == remoteRedo) {
+          p.failDay = math.max(p.failDay, r.failDay);
+          p.reviewStage = math.max(p.reviewStage, r.reviewStage);
+          p.reviewDue = math.max(p.reviewDue, r.reviewDue);
+        }
         p.starMask |= r.starMask;
         for (final w in r.wins) {
           p.addWin(w['c'] as String, blocksJson: w['b'] as List<dynamic>?);
@@ -1107,7 +1117,10 @@ class Progress extends ChangeNotifier {
   /// Returns earned XP for this solve (first solve gives full XP).
   /// Also pays Miaudólares (see [coinsForSolve]) into [lastCoinsEarned].
   int recordSolve(String levelId, int levelXp, int stars,
-      {bool codeMode = false, bool boss = false, int mask = 0}) {
+      {bool codeMode = false,
+      bool boss = false,
+      int mask = 0,
+      bool notebook = false}) {
     final p = of(levelId);
     var earned = 0;
     lastChallengeBonus = 0;
@@ -1136,14 +1149,17 @@ class Progress extends ChangeNotifier {
     }
     if (stars > p.stars) p.stars = stars;
     _bumpDay(0);
-    if (p.failDay > 0 && p.reviewStage < 3) {
+    // A redo only counts when written from the notebook, with its hint cap.
+    final redo = p.starMask & kRedoBit != 0;
+    if (p.failDay > 0 && p.reviewStage < 3 && (notebook || !redo)) {
       final today = _epochDay(DateTime.now());
       if (p.reviewStage == 0 || today >= p.reviewDue) {
         if (p.reviewStage >= 1) _bumpDay(3);
         p.reviewStage++;
-        p.reviewDue = today + (p.reviewStage == 1 ? 3 : 10);
+        p.reviewDue = today + (p.reviewStage == 1 || redo ? 3 : 10);
       }
     }
+    lastRedoScheduled = _scheduleRedo(p, _epochDay(DateTime.now()) + 1);
     streak++;
     _bumpDayStreak();
     _lastSolve = _SolveCtx(
@@ -1586,6 +1602,51 @@ class Progress extends ChangeNotifier {
     _save();
     notifyListeners();
     return prize;
+  }
+
+  /// A level won after hint [kRedoHint] (the code itself) comes back to
+  /// the error notebook to be written from scratch: tomorrow, then 3 days
+  /// later. [kRedoBit] marks it so it is scheduled only once.
+  static const kRedoHint = 4;
+  static const kRedoBit = 128;
+
+  /// Whether [levelId] still has to be rewritten from scratch.
+  bool redoPending(String levelId) {
+    final p = of(levelId);
+    return p.starMask & kRedoBit != 0 &&
+        p.reviewStage >= 1 &&
+        p.reviewStage < 3;
+  }
+
+  /// Whether the last [recordSolve] sent the level to be redone.
+  bool lastRedoScheduled = false;
+
+  bool _scheduleRedo(LevelProgress p, int due) {
+    if (!p.solved || p.hintsBought < kRedoHint) return false;
+    if (p.starMask & kRedoBit != 0) return false;
+    p.starMask |= kRedoBit;
+    // A level already climbing the notebook ladder keeps its date.
+    if (p.failDay > 0 && p.reviewStage < 3) return true;
+    p.failDay = due - 1;
+    p.reviewStage = 1;
+    p.reviewDue = due;
+    return true;
+  }
+
+  /// Levels copied from hints before this rule existed: three per day
+  /// from tomorrow, so the notebook does not fill up at once.
+  int scheduleOldRedos() {
+    final first = _epochDay(DateTime.now()) + 1;
+    var n = 0;
+    for (final e in levels.entries) {
+      if (Halloween.isEventLevel(e.key)) continue;
+      if (_scheduleRedo(e.value, first + n ~/ 3)) n++;
+    }
+    if (n > 0) {
+      _save();
+      notifyListeners();
+    }
+    return n;
   }
 
   /// Receipt for the extra caps, separate from a level's normal cap.
