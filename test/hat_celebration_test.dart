@@ -3,21 +3,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final hats in [1, 5, 6]) {
-    testWidgets('level reward names the source of $hats caps', (tester) async {
+  for (final (regular, notebook) in [
+    (1, 0),
+    (0, 3),
+    (0, 2),
+    (1, 2),
+    (0, 5),
+    (1, 5)
+  ]) {
+    testWidgets('level reward names $regular regular and $notebook extra caps',
+        (tester) async {
       await tester.pumpWidget(MaterialApp(home: Builder(builder: (ctx) {
         return TextButton(
-            onPressed: () =>
-                HatCelebration.showLevelReward(ctx, hats: hats, total: 14),
+            onPressed: () => HatCelebration.showLevelReward(ctx,
+                regular: regular, notebook: notebook, total: 14),
             child: const Text('Win'));
       })));
       await tester.tap(find.text('Win'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 4));
-      expect(find.text('¡Ganaste 5 gorritos por el cuaderno de errores!'),
-          hats >= 5 ? findsOneWidget : findsNothing);
+      expect(
+          find.text('¡Ganaste $notebook gorritos por el cuaderno de errores!'),
+          notebook > 0 ? findsOneWidget : findsNothing);
       expect(find.textContaining('+1 gorrito normal'),
-          hats == 6 ? findsOneWidget : findsNothing);
+          notebook > 0 && regular > 0 ? findsOneWidget : findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

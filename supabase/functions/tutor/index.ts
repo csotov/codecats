@@ -1,5 +1,6 @@
 // Gemini as a C++ tutor inside a level. Only signed-in players can call it;
 // the API key stays here (Supabase secret GEMINI_API_KEY), never in the app.
+import { notebookReply, notebookRules } from "./notebook.ts";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -38,16 +39,17 @@ Deno.serve(async (req) => {
     if (!who.ok) return json({ error: "login" }, 401);
     const raw = await req.text();
     if (raw.length > 60000) return json({ error: "bad" }, 413);
-    const { problem, code, messages, solution } = JSON.parse(raw);
+    const { problem, code, messages, solution, mode } = JSON.parse(raw);
+    const notebook = mode === "notebook";
     const msgs = (messages as Msg[] ?? []).slice(-16).filter((m) => typeof m?.text === "string");
-    if (!msgs.length || typeof problem !== "string") return json({ error: "bad" }, 400);
-    const ctx = `PROBLEMA:\n${problem.slice(0, 6000)}\n\nCÓDIGO ACTUAL DEL CHICO:\n\`\`\`cpp\n${String(code ?? "").slice(0, 6000)}\n\`\`\``;
+    if (!msgs.length || (!notebook && typeof problem !== "string")) return json({ error: "bad" }, 400);
+    const ctx = notebook ? "" : `PROBLEMA:\n${problem.slice(0, 6000)}\n\nCÓDIGO ACTUAL DEL CHICO:\n\`\`\`cpp\n${String(code ?? "").slice(0, 6000)}\n\`\`\``;
     const contents = msgs.map((m, i) => ({
       role: m.role === "model" ? "model" : "user",
       parts: [{ text: i === msgs.length - 1 ? `${ctx}\n\nPREGUNTA: ${m.text.slice(0, 2000)}` : m.text.slice(0, 2000) }],
     }));
     const body = JSON.stringify({
-      systemInstruction: { parts: [{ text: rules(typeof solution === "string" && solution ? solution.slice(0, 8000) : null) }] },
+      systemInstruction: { parts: [{ text: notebook ? notebookRules : rules(typeof solution === "string" && solution ? solution.slice(0, 8000) : null) }] },
       contents,
       generationConfig: { temperature: 0.4, maxOutputTokens: 3000 },
     });
@@ -71,7 +73,7 @@ Deno.serve(async (req) => {
       if (text) break;
     }
     if (!text) return json({ error: busy ? "busy" : "empty" }, busy ? 429 : 502);
-    return json({ text });
+    return json(notebook ? notebookReply(text) : { text });
   } catch (e) {
     return json({ error: String(e) }, 502);
   }

@@ -965,13 +965,13 @@ class Progress extends ChangeNotifier {
       lv.forEach((k, v) {
         final r = LevelProgress.fromJson(Map<String, dynamic>.from(v as Map));
         final p = of(k as String);
-        // Only an actual legacy receipt is owed the migration. A new
-        // device without that receipt must not re-credit spent coins.
-        if (_needsNotebookTopUp(p) && r.starMask & _notebookTopUpBit != 0) {
-          localCoins += _notebookTopUpCoins;
-        } else if (_needsNotebookTopUp(r) &&
-            p.starMask & _notebookTopUpBit != 0) {
-          remoteCoins += _notebookTopUpCoins;
+        // Keep the old one-cap migration. Current receipts only affect
+        // hats: a smaller receipt does not prove upgrade coins are unspent.
+        if (_notebookCaps(p) == 1 && _notebookCaps(r) == kNotebookBonusHats) {
+          localCoins += (kNotebookBonusHats - 1) * kHatCoins;
+        } else if (_notebookCaps(r) == 1 &&
+            _notebookCaps(p) == kNotebookBonusHats) {
+          remoteCoins += (kNotebookBonusHats - 1) * kHatCoins;
         }
         p.solved = p.solved || r.solved;
         p.stars = math.max(p.stars, r.stars);
@@ -1404,13 +1404,11 @@ class Progress extends ChangeNotifier {
   }
 
   int get notebookPrizes =>
-      levels.values.where((p) => p.starMask & kNotebookHatBit != 0).length;
+      levels.values.where((p) => _notebookCaps(p) > 0).length;
 
   int get hats =>
       levels.values.where((p) => p.starMask & 8 != 0).length +
-      notebookPrizes +
-      levels.values.where((p) => p.starMask & _notebookTopUpBit != 0).length *
-          (kNotebookBonusHats - 1) +
+      levels.values.fold<int>(0, (total, p) => total + _notebookCaps(p)) +
       earlyHats +
       giftHatsGiven * kGiftHats +
       (huntPrizeClaimed ? kHuntHats : 0);
@@ -1673,8 +1671,18 @@ class Progress extends ChangeNotifier {
   /// Receipt for the extra caps, separate from a level's normal cap.
   static const kNotebookHatBit = 16;
   static const _notebookTopUpBit = 32;
+  static const _notebookPartialBit = 64;
+  static const kNotebookPartialHats = 3;
   static const kNotebookBonusHats = 5;
-  static const _notebookTopUpCoins = (kNotebookBonusHats - 1) * kHatCoins;
+
+  static int _notebookCaps(LevelProgress p) =>
+      p.starMask & _notebookTopUpBit != 0
+          ? kNotebookBonusHats
+          : p.starMask & _notebookPartialBit != 0
+              ? kNotebookPartialHats
+              : p.starMask & kNotebookHatBit != 0
+                  ? 1
+                  : 0;
 
   static bool _needsNotebookTopUp(LevelProgress p) =>
       p.starMask & kNotebookHatBit != 0 && p.starMask & _notebookTopUpBit == 0;
@@ -1684,8 +1692,8 @@ class Progress extends ChangeNotifier {
     var n = 0;
     for (final p in levels.values) {
       if (!_needsNotebookTopUp(p)) continue;
+      n += kNotebookBonusHats - _notebookCaps(p);
       p.starMask |= _notebookTopUpBit;
-      n += kNotebookBonusHats - 1;
     }
     if (n > 0) {
       coins += kHatCoins * n;
@@ -1696,22 +1704,35 @@ class Progress extends ChangeNotifier {
   }
 
   /// Returns only the newly earned caps, never paying a receipt twice.
-  int awardHat(String levelId, {bool notebook = false}) {
+  ({int regular, int notebook}) awardWinHats(
+    String levelId, {
+    required bool firstBattle,
+    required int stars,
+    required bool notebook,
+    required bool? quizCorrect,
+  }) {
+    if (!firstBattle) return (regular: 0, notebook: 0);
     final p = of(levelId);
-    var n = 0;
-    if (p.starMask & 8 == 0) {
-      p.starMask |= 8;
-      n++;
+    final regular = stars == 3 && p.starMask & 8 == 0 ? 1 : 0;
+    final target = !notebook
+        ? 0
+        : switch (quizCorrect) {
+            true => kNotebookBonusHats,
+            false => kNotebookPartialHats,
+            null => stars == 3 ? kNotebookBonusHats : 0,
+          };
+    final extra = math.max(0, target - _notebookCaps(p));
+    if (regular + extra == 0) return (regular: 0, notebook: 0);
+    if (regular > 0) p.starMask |= 8;
+    if (extra > 0) {
+      p.starMask |= target == kNotebookBonusHats
+          ? kNotebookHatBit | _notebookTopUpBit
+          : _notebookPartialBit;
     }
-    if (notebook && p.starMask & kNotebookHatBit == 0) {
-      p.starMask |= kNotebookHatBit | _notebookTopUpBit;
-      n += kNotebookBonusHats;
-    }
-    if (n == 0) return 0;
-    coins += kHatCoins * n;
+    coins += kHatCoins * (regular + extra);
     _save();
     notifyListeners();
-    return n;
+    return (regular: regular, notebook: extra);
   }
 
   /// Coin cats are granted as soon as the purse is big enough, from any

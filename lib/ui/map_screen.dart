@@ -35,6 +35,7 @@ import 'level_screen.dart';
 import 'profiles.dart';
 import 'sound_panel.dart';
 import 'review_screen.dart';
+import 'notebook_notice.dart';
 import 'bonus_variant.dart';
 import 'coach_screen.dart';
 import '../data/coach_problems.dart';
@@ -68,6 +69,13 @@ class _MapScreenState extends State<MapScreen> {
 
   bool _alreadyOffered(CatMeme cat) =>
       _offeredCats.contains((Progress.instance.active?.id, cat.id));
+
+  void _openNotebook() {
+    final p = Progress.instance;
+    if (!p.talkSeen(NotebookNotice.id)) p.markTalkSeen(NotebookNotice.id);
+    Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const ReviewScreen()));
+  }
 
   Future<void> _offerCats(List<CatMeme> cats,
       {String? captionEs, String? captionEn}) async {
@@ -107,6 +115,23 @@ class _MapScreenState extends State<MapScreen> {
         _badgePopup = false;
         return;
       }
+      final p = Progress.instance;
+      if (p.active != null && !p.talkSeen(NotebookNotice.id)) {
+        final profile = p.active!.id;
+        _badgePopup = true;
+        try {
+          final open = await NotebookNotice.show(context);
+          if (!mounted || p.active?.id != profile) return;
+          if (open == true) {
+            _openNotebook();
+          } else {
+            p.markTalkSeen(NotebookNotice.id);
+          }
+        } finally {
+          _badgePopup = false;
+        }
+        return;
+      }
       if (Progress.warm) {
         _badgePopup = true;
         final shown = await claimSleighPrize(context);
@@ -124,7 +149,6 @@ class _MapScreenState extends State<MapScreen> {
         await maybeRunBlitz(context);
         return;
       }
-      final p = Progress.instance;
       p.checkCoinCats();
       p.checkCatUnlocks(milestonesOnly: true);
       final freshCats =
@@ -399,10 +423,7 @@ class _MapScreenState extends State<MapScreen> {
                         '${Progress.instance.unsolvedFails.length + (Progress.instance.bonusLevelId == null ? 0 : 1)}'),
                     child: const Icon(Icons.menu_book_outlined),
                   ),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ReviewScreen()),
-                  ),
+                  onPressed: _openNotebook,
                 ),
                 IconButton(
                   tooltip: l.t('tip_dashboard'),
@@ -449,7 +470,7 @@ class _MapScreenState extends State<MapScreen> {
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
               children: [
-                _christmasBanner(),
+                NotebookNotice(onOpen: _openNotebook),
                 if (progress.pendingCatNotices.any(_alreadyOffered))
                   TextButton.icon(
                     onPressed: () => _offerCats(progress.pendingCatNotices),
@@ -457,20 +478,7 @@ class _MapScreenState extends State<MapScreen> {
                     label: Text(
                         l.pick('Ver gatos pendientes', 'See pending cats')),
                   ),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.menu_book_outlined),
-                    title:
-                        Text(l.pick('Anuncios del cuaderno', 'Notebook news')),
-                    subtitle: Text('${l.t('notebook_practice')} '
-                        '${l.notebookHatRule(Progress.kNotebookBonusHats)}'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const ReviewScreen())),
-                  ),
-                ),
+                _christmasBanner(),
                 if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
                 _departamentalBanner(),
                 RankXpBar(),
@@ -717,10 +725,7 @@ class _MapScreenState extends State<MapScreen> {
               _missionRow(
                 '📓 ${l.t('notebook')}',
                 '${p.unsolvedFails.length} ${l.pick('para volver a intentar', 'to try again')}',
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ReviewScreen()),
-                ),
+                _openNotebook,
               ),
             ],
             if (pending.isNotEmpty) ...[
@@ -1111,8 +1116,7 @@ class _MapScreenState extends State<MapScreen> {
                     builder: (_) => const ModeIntro(
                         id: 'coder', child: CoderListScreen())));
           case 'notebook':
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const ReviewScreen()));
+            _openNotebook();
           case 'dashboard':
             Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const DashboardScreen()));
