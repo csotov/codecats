@@ -4,6 +4,9 @@ import 'catalog.dart';
 /// The original medal still belongs to the first five lights.
 const kWorkshopLength = 5;
 
+/// Levels before the Año Nuevo extra part; the North Star needs them all.
+const kNorthStarLength = 10;
+
 /// A side event, never a prerequisite for the campaign.
 final kChristmasLevels = <Level>[
   lvl(
@@ -322,6 +325,179 @@ final kChristmasLevels = <Level>[
     ],
     concepts: ['for', 'if', 'contador', '+='],
     xp: 190,
+  ),
+  lvl(
+    id: 'xmas11',
+    tEs: 'Galletas para los renos',
+    tEn: 'Cookies for the reindeer',
+    sEs:
+        'Los duendes hornearon galletas para los renos y las guardan en bolsas iguales.',
+    sEn:
+        'The elves baked cookies for the reindeer and pack them into equal bags.',
+    dEs:
+        'Hay C galletas y en cada bolsa entran K. Mostrá cuántas bolsas se llenan completas y cuántas galletas sobran. Con 17 galletas y bolsas de 5 se llenan 3 y sobran 2.',
+    dEn:
+        'There are C cookies and each bag holds K. Print how many bags are filled completely and how many cookies are left over. With 17 cookies and bags of 5, 3 bags are filled and 2 are left.',
+    iEs: 'Dos enteros C (0 a 1000) y K (1 a 100).',
+    iEn: 'Two integers C (0 to 1000) and K (1 to 100).',
+    oEs: 'Bolsas llenas y galletas sobrantes, separadas por un espacio.',
+    oEn: 'Full bags and leftover cookies, separated by a space.',
+    samples: [
+      ['17 5', '3 2']
+    ],
+    tests: [
+      ['0 4', '0 0'],
+      ['20 5', '4 0'],
+      ['3 7', '0 3'],
+      ['1000 9', '111 1']
+    ],
+    hEs: [
+      'Hacé el ejemplo con los dedos: ¿cuántas veces entra 5 en 17? ¿Qué queda afuera?',
+      'Una operación da cuántas veces entra; otra da lo que sobra.'
+    ],
+    hEn: [
+      'Work the example on your fingers: how many times does 5 fit in 17? What is left over?',
+      'One operation tells how many times it fits; another tells what is left.'
+    ],
+    concepts: ['/', '%'],
+    xp: 110,
+  ),
+  lvl(
+    id: 'xmas12',
+    tEs: 'La cuenta regresiva',
+    tEn: 'The countdown',
+    sEs:
+        'Faltan pocos segundos para la medianoche de Navidad y todos los gatos cuentan en voz alta.',
+    sEn:
+        'Only a few seconds until Christmas midnight, and every cat counts out loud.',
+    dEs:
+        'Mostrá los números desde N hasta 1, uno por línea. Al final escribí FELIZ NAVIDAD en mayúsculas.',
+    dEn:
+        'Print the numbers from N down to 1, one per line. At the end print FELIZ NAVIDAD in capital letters.',
+    iEs: 'Un entero N (1 a 100).',
+    iEn: 'One integer N (1 to 100).',
+    oEs: 'N líneas con la cuenta y una última línea con FELIZ NAVIDAD.',
+    oEn: 'N lines with the countdown and a last line with FELIZ NAVIDAD.',
+    samples: [
+      ['3', '3\n2\n1\nFELIZ NAVIDAD']
+    ],
+    tests: [
+      ['1', '1\nFELIZ NAVIDAD'],
+      ['5', '5\n4\n3\n2\n1\nFELIZ NAVIDAD']
+    ],
+    hEs: [
+      '¿Dónde empieza la cuenta, dónde termina y cuánto cambia el número en cada paso?',
+      'El saludo se escribe una sola vez: ¿va adentro o afuera de la repetición?'
+    ],
+    hEn: [
+      'Where does the count start, where does it end and how much does it change each step?',
+      'The greeting is printed once: does it go inside or outside the loop?'
+    ],
+    concepts: ['for', '--'],
+    xp: 115,
+  ),
+  lvl(
+    id: 'xmas13',
+    tEs: 'El candado del trineo',
+    tEn: 'The sleigh padlock',
+    sEs:
+        'El trineo tiene un candado. La clave es la suma de los dígitos del número grabado en la tapa.',
+    sEn:
+        'The sleigh has a padlock. The key is the sum of the digits of the number engraved on the lid.',
+    dEs:
+        'Leé un número N y mostrá la suma de sus dígitos. Para 2025 la clave es 2 + 0 + 2 + 5 = 9.',
+    dEn:
+        'Read a number N and print the sum of its digits. For 2025 the key is 2 + 0 + 2 + 5 = 9.',
+    iEs: 'Un entero N (1 a 1000000000).',
+    iEn: 'One integer N (1 to 1000000000).',
+    samples: [
+      ['2025', '9']
+    ],
+    tests: [
+      ['7', '7'],
+      ['1000', '1'],
+      ['999999999', '81'],
+      ['1225', '10']
+    ],
+    hEs: [
+      '¿Qué operación te da el último dígito de 2025? ¿Y cuál le saca ese dígito?',
+      'Repetí mientras al número le queden dígitos, sumando el último cada vez.'
+    ],
+    hEn: [
+      'Which operation gives the last digit of 2025? And which one removes it?',
+      'Repeat while the number still has digits, adding the last one each time.'
+    ],
+    concepts: ['while', '%', '/'],
+    xp: 125,
+  ),
+  lvl(
+    id: 'xmas14',
+    tEs: 'El pino más alto',
+    tEn: 'The tallest pine',
+    sEs:
+        'En el bosque nevado hay una fila de pinos. Papá Noel quiere decorar el más alto.',
+    sEn:
+        'There is a row of pines in the snowy forest. Santa wants to decorate the tallest one.',
+    dEs:
+        'Recibís las alturas de N pinos en orden. Mostrá la altura del más alto y en qué posición está, contando desde 1. Si hay empate, elegí el primero.',
+    dEn:
+        'You get the heights of N pines in order. Print the tallest height and its position, counting from 1. If there is a tie, choose the first one.',
+    iEs: 'N (1 a 100) y luego N alturas (1 a 1000).',
+    iEn: 'N (1 to 100) followed by N heights (1 to 1000).',
+    oEs: 'La altura máxima y su posición, separadas por un espacio.',
+    oEn: 'The tallest height and its position, separated by a space.',
+    samples: [
+      ['5\n3 8 2 8 6', '8 2']
+    ],
+    tests: [
+      ['1\n4', '4 1'],
+      ['4\n1 2 3 9', '9 4'],
+      ['3\n7 7 7', '7 1'],
+      ['6\n5 1 10 2 10 3', '10 3']
+    ],
+    hEs: [
+      'Recorré la fila con el dedo y anotá en una casilla el más alto que viste hasta ahora.',
+      'Además de la altura guardá la posición. ¿Con > o con >= se queda el primero de un empate?'
+    ],
+    hEn: [
+      'Walk along the row with your finger and write the tallest one seen so far in a box.',
+      'Store the position as well as the height. Does > or >= keep the first one in a tie?'
+    ],
+    concepts: ['for', 'if', 'max'],
+    xp: 135,
+  ),
+  lvl(
+    id: 'xmas15',
+    tEs: 'El árbol de estrellas',
+    tEn: 'The tree of stars',
+    sEs:
+        'Para la fiesta de Año Nuevo, los gatos arman un árbol con estrellas de papel.',
+    sEn: 'For the New Year party, the cats build a tree out of paper stars.',
+    dEs:
+        'Dibujá un árbol de N filas. La fila 1 tiene 1 asterisco, la fila 2 tiene 3, la fila 3 tiene 5, y así sigue: cada fila tiene 2 más que la anterior. Cada fila empieza con espacios para que el árbol quede centrado: la última fila no lleva espacios.',
+    dEn:
+        'Draw a tree with N rows. Row 1 has 1 asterisk, row 2 has 3, row 3 has 5, and so on: each row has 2 more than the previous one. Each row starts with spaces so the tree is centered: the last row has no spaces.',
+    iEs: 'Un entero N (1 a 20).',
+    iEn: 'One integer N (1 to 20).',
+    oEs: 'N líneas con el árbol.',
+    oEn: 'N lines with the tree.',
+    samples: [
+      ['3', '  *\n ***\n*****']
+    ],
+    tests: [
+      ['1', '*'],
+      ['4', '   *\n  ***\n *****\n*******']
+    ],
+    hEs: [
+      'Hacé una tabla con tres columnas: fila, espacios, asteriscos. Completala para N = 3.',
+      'Un for recorre las filas; adentro, un for escribe los espacios y otro los asteriscos.'
+    ],
+    hEn: [
+      'Make a table with three columns: row, spaces, asterisks. Fill it in for N = 3.',
+      'One for walks the rows; inside, one for prints the spaces and another the asterisks.'
+    ],
+    concepts: ['for', 'for anidado'],
+    xp: 145,
   ),
 ];
 
