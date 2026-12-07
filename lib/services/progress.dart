@@ -972,15 +972,24 @@ class Progress extends ChangeNotifier {
         p.attempts = math.max(p.attempts, r.attempts);
         p.hintsBought = math.max(p.hintsBought, r.hintsBought);
         p.hintUsed = p.hintUsed || r.hintUsed;
-        // The side that just scheduled a redo owns the ladder, so an older
-        // finished ladder on the other side does not cancel it.
+        // The side that just scheduled a redo, or failed most recently,
+        // owns the ladder: an older ladder on the other side must not
+        // cancel it.
         final localRedo = p.starMask & kRedoBit != 0;
         final remoteRedo = r.starMask & kRedoBit != 0;
-        if (remoteRedo && !localRedo) {
-          p.failDay = r.failDay;
-          p.reviewStage = r.reviewStage;
-          p.reviewDue = r.reviewDue;
-        } else if (localRedo == remoteRedo) {
+        if (remoteRedo != localRedo) {
+          if (remoteRedo) {
+            p.failDay = r.failDay;
+            p.reviewStage = r.reviewStage;
+            p.reviewDue = r.reviewDue;
+          }
+        } else if (r.failDay != p.failDay) {
+          if (r.failDay > p.failDay) {
+            p.failDay = r.failDay;
+            p.reviewStage = r.reviewStage;
+            p.reviewDue = r.reviewDue;
+          }
+        } else {
           p.failDay = math.max(p.failDay, r.failDay);
           p.reviewStage = math.max(p.reviewStage, r.reviewStage);
           p.reviewDue = math.max(p.reviewDue, r.reviewDue);
@@ -1870,7 +1879,10 @@ class Progress extends ChangeNotifier {
     final p = of(levelId);
     final today = _epochDay(DateTime.now());
     p.failDay = today;
-    if (p.reviewStage == 0) p.reviewDue = today;
+    // A fail is due again now, even on a level climbing or done with
+    // its reviews.
+    p.reviewStage = 0;
+    p.reviewDue = today;
     _bumpDay(1);
     _save();
     notifyListeners();

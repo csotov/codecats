@@ -193,4 +193,42 @@ void main() {
     expect(lp.reviewDue, due);
     expect(pr.redoPending('w3l5'), isTrue);
   });
+
+  test('failing a level already in its reviews makes it due today', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    pr.recordFail('w1l1');
+    pr.recordSolve('w1l1', 100, 3);
+    expect(pr.upcomingReviews, ['w1l1']);
+    pr.recordFail('w1l1');
+    expect(pr.dueReviews, ['w1l1']);
+    expect(pr.of('w1l1').reviewStage, 0);
+    pr.of('w1l1')
+      ..reviewStage = 3
+      ..reviewDue = 0;
+    pr.recordFail('w1l1');
+    expect(pr.dueReviews, ['w1l1']);
+  });
+
+  test('a newer fail survives syncing an older review ladder', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    pr.recordSolve('w1l1', 100, 3);
+    pr.of('w1l1')
+      ..failDay = 10
+      ..reviewStage = 2
+      ..reviewDue = 99999;
+    pr.recordFail('w1l1');
+    pr.mergeSnapshotForTest({
+      'lv': {
+        'w1l1': {'s': true, 'st': 3, 'fd': 10, 'rs': 2, 'rv': 99999},
+      },
+    });
+    expect(pr.of('w1l1').reviewStage, 0);
+    expect(pr.dueReviews, ['w1l1']);
+  });
 }
