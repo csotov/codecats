@@ -25,6 +25,7 @@ class LevelProgress {
     this.code = '',
     this.blocksJson,
     this.failDay = 0,
+    this.failAt = 0,
     this.reviewStage = 0,
     this.reviewDue = 0,
     this.starMask = 0,
@@ -45,6 +46,9 @@ class LevelProgress {
   /// ladder (0 = failed and not yet beaten, 1 = beaten, review in 3 days,
   /// 2 = reviewed, again in 10 days, 3 = done) with its due epoch day.
   int failDay;
+
+  /// Epoch ms of the last fail, to order same-day fails when syncing.
+  int failAt;
   int reviewStage;
   int reviewDue;
 
@@ -65,6 +69,7 @@ class LevelProgress {
         'c': code,
         if (blocksJson != null) 'b': blocksJson,
         if (failDay > 0) 'fd': failDay,
+        if (failAt > 0) 'fa': failAt,
         if (reviewStage > 0) 'rs': reviewStage,
         if (reviewDue > 0) 'rv': reviewDue,
         if (starMask > 0) 'sm': starMask,
@@ -77,6 +82,7 @@ class LevelProgress {
         attempts: (j['a'] as num?)?.toInt() ?? 0,
         hintUsed: j['h'] == true,
         failDay: (j['fd'] as num?)?.toInt() ?? 0,
+        failAt: (j['fa'] as num?)?.toInt() ?? 0,
         reviewStage: (j['rs'] as num?)?.toInt() ?? 0,
         reviewDue: (j['rv'] as num?)?.toInt() ?? 0,
         // Levels won before visible star rules: map old stars onto flags.
@@ -972,16 +978,29 @@ class Progress extends ChangeNotifier {
         p.attempts = math.max(p.attempts, r.attempts);
         p.hintsBought = math.max(p.hintsBought, r.hintsBought);
         p.hintUsed = p.hintUsed || r.hintUsed;
-        // The side that just scheduled a redo owns the ladder, so an older
-        // finished ladder on the other side does not cancel it.
+        // The side that just scheduled a redo, or failed most recently,
+        // owns the ladder: an older ladder on the other side must not
+        // cancel it.
         final localRedo = p.starMask & kRedoBit != 0;
         final remoteRedo = r.starMask & kRedoBit != 0;
-        if (remoteRedo && !localRedo) {
-          p.failDay = r.failDay;
-          p.reviewStage = r.reviewStage;
-          p.reviewDue = r.reviewDue;
-        } else if (localRedo == remoteRedo) {
+        if (remoteRedo != localRedo) {
+          if (remoteRedo) {
+            p.failDay = r.failDay;
+            p.failAt = r.failAt;
+            p.reviewStage = r.reviewStage;
+            p.reviewDue = r.reviewDue;
+          }
+        } else if (r.failDay != p.failDay || r.failAt != p.failAt) {
+          if (r.failDay > p.failDay ||
+              (r.failDay == p.failDay && r.failAt > p.failAt)) {
+            p.failDay = r.failDay;
+            p.failAt = r.failAt;
+            p.reviewStage = r.reviewStage;
+            p.reviewDue = r.reviewDue;
+          }
+        } else {
           p.failDay = math.max(p.failDay, r.failDay);
+          p.failAt = math.max(p.failAt, r.failAt);
           p.reviewStage = math.max(p.reviewStage, r.reviewStage);
           p.reviewDue = math.max(p.reviewDue, r.reviewDue);
         }
@@ -1151,7 +1170,9 @@ class Progress extends ChangeNotifier {
     _bumpDay(0);
     // A redo only counts when written from the notebook, with its hint cap.
     final redo = p.starMask & kRedoBit != 0;
-    if (p.failDay > 0 && p.reviewStage < 3 && (notebook || !redo)) {
+    if (p.failDay > 0 &&
+        p.reviewStage < 3 &&
+        (notebook || !redo || p.reviewStage == 0)) {
       final today = _epochDay(DateTime.now());
       if (p.reviewStage == 0 || today >= p.reviewDue) {
         if (p.reviewStage >= 1) _bumpDay(3);
@@ -1870,7 +1891,15 @@ class Progress extends ChangeNotifier {
     final p = of(levelId);
     final today = _epochDay(DateTime.now());
     p.failDay = today;
-    if (p.reviewStage == 0) p.reviewDue = today;
+    p.failAt = DateTime.now().millisecondsSinceEpoch;
+    // A fail is due again now, even on a level climbing or done with its
+    // reviews; a review already due today (e.g. the Bonus) keeps its rung.
+    final dueReview =
+        p.reviewStage >= 1 && p.reviewStage < 3 && today >= p.reviewDue;
+    if (!dueReview) {
+      p.reviewStage = 0;
+      p.reviewDue = today;
+    }
     _bumpDay(1);
     _save();
     notifyListeners();

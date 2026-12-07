@@ -193,4 +193,90 @@ void main() {
     expect(lp.reviewDue, due);
     expect(pr.redoPending('w3l5'), isTrue);
   });
+
+  test('failing a level already in its reviews makes it due today', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    pr.recordFail('w1l1');
+    pr.recordSolve('w1l1', 100, 3);
+    expect(pr.upcomingReviews, ['w1l1']);
+    pr.recordFail('w1l1');
+    expect(pr.dueReviews, ['w1l1']);
+    expect(pr.of('w1l1').reviewStage, 0);
+    pr.of('w1l1')
+      ..reviewStage = 3
+      ..reviewDue = 0;
+    pr.recordFail('w1l1');
+    expect(pr.dueReviews, ['w1l1']);
+  });
+
+  test('a newer fail survives syncing an older review ladder', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    pr.recordSolve('w1l1', 100, 3);
+    pr.of('w1l1')
+      ..failDay = 10
+      ..reviewStage = 2
+      ..reviewDue = 99999;
+    pr.recordFail('w1l1');
+    pr.mergeSnapshotForTest({
+      'lv': {
+        'w1l1': {'s': true, 'st': 3, 'fd': 10, 'rs': 2, 'rv': 99999},
+      },
+    });
+    expect(pr.of('w1l1').reviewStage, 0);
+    expect(pr.dueReviews, ['w1l1']);
+  });
+
+  test('a fail on a review due today keeps it as the Bonus', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    pr.recordSolve('w1l1', 100, 3);
+    pr.of('w1l1')
+      ..failDay = 10
+      ..reviewStage = 1
+      ..reviewDue = 11;
+    pr.recordFail('w1l1');
+    expect(pr.of('w1l1').reviewStage, 1);
+    expect(pr.bonusLevelId, 'w1l1');
+  });
+
+  test('a second fail the same day survives syncing the earlier win', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    pr.recordFail('w1l1');
+    pr.recordSolve('w1l1', 100, 3);
+    final synced = pr.of('w1l1').toJson();
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    pr.recordFail('w1l1');
+    pr.mergeSnapshotForTest({
+      'lv': {'w1l1': synced},
+    });
+    expect(pr.of('w1l1').reviewStage, 0);
+    expect(pr.dueReviews, ['w1l1']);
+  });
+
+  test('a map win clears a fresh fail on a rewritten level', () async {
+    SharedPreferences.setMockInitialValues({});
+    final pr = Progress.instance;
+    await pr.ensureLoaded();
+    await pr.reset();
+    pr.recordSolve('w1l1', 100, 3);
+    pr.of('w1l1')
+      ..starMask |= Progress.kRedoBit
+      ..failDay = 10
+      ..reviewStage = 3;
+    pr.recordFail('w1l1');
+    pr.recordSolve('w1l1', 100, 3);
+    expect(pr.of('w1l1').reviewStage, 1);
+    expect(pr.unsolvedFails, isEmpty);
+  });
 }
