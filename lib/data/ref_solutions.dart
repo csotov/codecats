@@ -28,6 +28,16 @@ const kRefSolutions = <String, String>{
       '    int n, faltan = 0;\n    cin >> n;\n    for (int i = 0; i < n; i++) {\n        int gatos, bufandas;\n        cin >> gatos >> bufandas;\n        if (⟦gatos > bufandas⟧) ⟦faltan += ⟪gatos - bufandas⟫;⟧\n    }\n    cout << faltan;\n}',
   'xmas10': '#include <iostream>\nusing namespace std;\nint main() {\n'
       '    int n, listas = 0, faltan = 0;\n    cin >> n;\n    for (int i = 0; i < n; i++) {\n        int pedidos, entregados;\n        cin >> pedidos >> entregados;\n        if (⟦entregados >= pedidos⟧) listas++;\n        else ⟦faltan += ⟪pedidos - entregados⟫;⟧\n    }\n    cout << listas << " " << faltan;\n}',
+  'xmas11': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int c, k;\n    cin >> c >> k;\n    cout << ⟦c / k⟧ << " " << ⟦c ⟪%⟫ k⟧;\n}',
+  'xmas12': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n;\n    cin >> n;\n    for (⟦int i = n; i >= 1; i--⟧) {\n        ⟦cout << ⟪i⟫ << "\\n";⟧\n    }\n    cout << "FELIZ NAVIDAD";\n}',
+  'xmas13': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, suma = 0;\n    cin >> n;\n    while (⟦n > 0⟧) {\n        ⟦suma += n ⟪%⟫ 10;⟧\n        ⟦n /= 10;⟧\n    }\n    cout << suma;\n}',
+  'xmas14': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, alto = 0, pos = 0;\n    cin >> n;\n    for (int i = 1; i <= n; i++) {\n        int h;\n        cin >> h;\n        if (⟦h ⟪>⟫ alto⟧) {\n            ⟦alto = h;⟧\n            ⟦pos = i;⟧\n        }\n    }\n    cout << alto << " " << pos;\n}',
+  'xmas15': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n;\n    cin >> n;\n    for (int i = 1; i <= n; i++) {\n        for (⟦int j = 0; j < ⟪2 * i - 1⟫; j++⟧) cout << "*";\n        cout << "\\n";\n    }\n}',
   // World 1
   'w1l1': 'std::string saludo() {\n    return ⟦"⟪Hola⟫"⟧;\n}',
   'w1l2': 'std::string primera() {\n    return ⟦"Code"⟧;\n}\n'

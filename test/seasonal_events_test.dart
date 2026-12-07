@@ -31,7 +31,7 @@ void main() {
           reason: level.id);
     }
     expect(
-        challengeMet(kChristmasLevels.last,
+        challengeMet(kChristmasLevels[kNorthStarLength - 1],
             fights: 1, codeRank: bigORank('O(n²)')),
         isFalse);
   });
@@ -81,7 +81,7 @@ void main() {
     await open();
     expect(tester.widget<ChristmasScene>(find.byType(ChristmasScene)).finale,
         isTrue);
-    expect(find.text('10 de 10 luces encendidas'), findsOneWidget);
+    expect(find.text('15 de 15 luces encendidas'), findsOneWidget);
     expect(find.byType(VideoPlayer), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -93,10 +93,10 @@ void main() {
           child: child!),
       home: const ChristmasScreen(),
     ));
-    expect(find.text('0 de 10 luces encendidas'), findsOneWidget);
+    expect(find.text('0 de 15 luces encendidas'), findsOneWidget);
     Progress.instance.recordSolve('xmas1', 10, 3);
     await tester.pump();
-    expect(find.text('1 de 10 luces encendidas'), findsOneWidget);
+    expect(find.text('1 de 15 luces encendidas'), findsOneWidget);
     expect(find.byIcon(Icons.lightbulb), findsOneWidget);
   });
   test(
@@ -118,8 +118,8 @@ void main() {
       expect(nextLevel(lv.id),
           i + 1 < kChristmasLevels.length ? kChristmasLevels[i + 1] : isNull);
       expect(lv.boss, i == 4 || i == 9);
-      expect(checkGoalBadges(p).map((b) => b.id),
-          isNot(contains('xmas_northstar')));
+      final northStar = checkGoalBadges(p).map((b) => b.id);
+      expect(northStar.contains('xmas_northstar'), i == kNorthStarLength);
       p.levels[lv.id] = LevelProgress(solved: true, stars: 3);
       if (i < kWorkshopLength) {
         expect(checkGoalBadges(p).map((b) => b.id).contains('xmas_workshop'),
@@ -127,8 +127,8 @@ void main() {
       }
       expect(orderedIds, isNot(contains(lv.id)));
     }
-    expect(kChristmasLevels, hasLength(10));
-    expect(checkGoalBadges(p).map((b) => b.id), contains('xmas_northstar'));
+    expect(kChristmasLevels, hasLength(15));
+    expect(p.badges, contains('xmas_northstar'));
     expect(p.badges, contains('xmas_workshop'));
     expect(checkGoalBadges(p), isEmpty);
     expect(p.solvedCount, 0);

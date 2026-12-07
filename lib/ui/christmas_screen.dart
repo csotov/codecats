@@ -76,8 +76,8 @@ class _ChristmasScreenState extends State<ChristmasScreen> {
                                       .headlineSmall),
                               const SizedBox(height: 8),
                               Text(l.pick(
-                                  'Los primeros cinco retos encienden el árbol y te dan la Estrella del Taller. Después, seguí el camino al Polo para ganar la Estrella Polar.',
-                                  'The first five challenges light the tree and earn the Workshop Star. Then follow the road to the Pole to earn the North Star.')),
+                                  'Los primeros cinco retos encienden el árbol y te dan la Estrella del Taller. Después, seguí el camino al Polo para ganar la Estrella Polar y terminá con los retos de la Fiesta de Fin de Año.',
+                                  'The first five challenges light the tree and earn the Workshop Star. Then follow the road to the Pole to earn the North Star and finish with the New Year Party challenges.')),
                               const SizedBox(height: 12),
                               const ChristmasLights(),
                             ],
@@ -85,14 +85,17 @@ class _ChristmasScreenState extends State<ChristmasScreen> {
                   for (final (i, lv) in kChristmasLevels.indexed) ...[
                     if (i == kWorkshopLength)
                       const HiddenChristmasFind(ChristmasFind.workshop),
-                    if (i == 0 || i == kWorkshopLength)
+                    if (i == 0 || i == kWorkshopLength || i == kNorthStarLength)
                       Padding(
                           padding: const EdgeInsets.fromLTRB(8, 16, 8, 6),
                           child: Text(
                               i == 0
                                   ? l.pick('1 · El Taller', '1 · The Workshop')
-                                  : l.pick('2 · Camino al Polo',
-                                      '2 · Road to the Pole'),
+                                  : i == kWorkshopLength
+                                      ? l.pick('2 · Camino al Polo',
+                                          '2 · Road to the Pole')
+                                      : l.pick('3 · Fiesta de Fin de Año',
+                                          '3 · New Year Party'),
                               style: Theme.of(context).textTheme.titleLarge)),
                     Builder(builder: (context) {
                       final lp = p.levels[lv.id];

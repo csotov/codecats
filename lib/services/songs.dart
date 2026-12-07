@@ -359,6 +359,42 @@ const kCarols = <String, Carol>{
           'A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:2 '
           'E4:.5 D4:.5 C4:1.5 D4:.5 E4:.5 F4:.5 G4:2 C5:.5 B4:.5 A4:2 A4:1 G4:3 '
           'C5:1 B4:1 A4:1 G4:1 A4:1 B4:1 C5:1 G4:1 F4:1 E4:3 R:1'),
+  'xmas11': Carol(
+      'Los doce días de Navidad',
+      'The Twelve Days of Christmas',
+      120,
+      67,
+      'D4:.5 D4:.5 D4:1 G4:.5 G4:.5 G4:1 F#4:.5 G4:.5 A4:.5 B4:.5 C5:.5 A4:.5 B4:1.5 R:.5 '
+          'D5:1 E5:.5 C5:.5 B4:.5 G4:.5 A4:1 G4:2 R:1'),
+  'xmas12': Carol(
+      'Cascabeles: ¡a través de la nieve!',
+      'Jingle Bells: dashing through the snow',
+      132,
+      67,
+      'D4:1 B4:1 A4:1 G4:1 D4:3 D4:.5 D4:.5 D4:1 B4:1 A4:1 G4:1 E4:4 '
+          'E4:1 C5:1 B4:1 A4:1 F#4:4 D5:1 D5:1 C5:1 A4:1 B4:4'),
+  'xmas13': Carol(
+      'Din don, campanas en lo alto',
+      'Ding Dong Merrily on High',
+      126,
+      67,
+      'G4:1 G4:1 A4:.5 G4:.5 F#4:.5 E4:.5 D4:2 R:1 D4:1 E4:1 G4:1 G4:1 F#4:1 G4:2 R:1 '
+          'D5:1.5 C5:.5 B4:.5 C5:.5 D5:.5 B4:.5 C5:1.5 B4:.5 A4:.5 B4:.5 C5:.5 A4:.5 '
+          'B4:1.5 A4:.5 G4:.5 A4:.5 B4:.5 G4:.5 A4:1.5 D4:.5 D4:1 E4:1 G4:1 G4:1 F#4:1 G4:3'),
+  'xmas14': Carol(
+      'Viejo San Nicolás',
+      'Jolly Old Saint Nicholas',
+      112,
+      67,
+      'B4:1 B4:1 B4:1 B4:1 A4:1 A4:1 A4:2 G4:1 G4:1 G4:1 G4:1 B4:4 '
+          'E4:1 E4:1 E4:1 E4:1 D4:1 D4:1 G4:2 A4:1 G4:1 A4:1 B4:1 A4:4'),
+  'xmas15': Carol(
+      'Por los viejos tiempos (Año Nuevo)',
+      'Auld Lang Syne (New Year)',
+      100,
+      65,
+      'C4:1 F4:1.5 E4:.5 F4:1 A4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 F4:.5 A4:1 C5:1 D5:3 '
+          'D5:1 C5:1.5 A4:.5 A4:1 F4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 D4:.5 D4:1 C4:1 F4:3'),
   'adeste': Carol(
       'Venid, fieles todos',
       'O Come, All Ye Faithful',
