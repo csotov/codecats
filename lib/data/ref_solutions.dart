@@ -37,7 +37,7 @@ const kRefSolutions = <String, String>{
   'xmas14': '#include <iostream>\nusing namespace std;\nint main() {\n'
       '    int n, alto = 0, pos = 0;\n    cin >> n;\n    for (int i = 1; i <= n; i++) {\n        int h;\n        cin >> h;\n        if (⟦h ⟪>⟫ alto⟧) {\n            ⟦alto = h;⟧\n            ⟦pos = i;⟧\n        }\n    }\n    cout << alto << " " << pos;\n}',
   'xmas15': '#include <iostream>\nusing namespace std;\nint main() {\n'
-      '    int n;\n    cin >> n;\n    for (int i = 1; i <= n; i++) {\n        for (⟦int j = 0; j < n - i; j++⟧) cout << " ";\n        for (⟦int j = 0; j < ⟪2 * i - 1⟫; j++⟧) cout << "*";\n        cout << "\\n";\n    }\n}',
+      '    int n;\n    cin >> n;\n    for (int i = 1; i <= n; i++) {\n        for (⟦int j = 0; j < ⟪2 * i - 1⟫; j++⟧) cout << "*";\n        cout << "\\n";\n    }\n}',
   // World 1
   'w1l1': 'std::string saludo() {\n    return ⟦"⟪Hola⟫"⟧;\n}',
   'w1l2': 'std::string primera() {\n    return ⟦"Code"⟧;\n}\n'

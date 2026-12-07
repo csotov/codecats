@@ -474,27 +474,27 @@ final kChristmasLevels = <Level>[
         'Para la fiesta de Año Nuevo, los gatos arman un árbol con estrellas de papel.',
     sEn: 'For the New Year party, the cats build a tree out of paper stars.',
     dEs:
-        'Dibujá un árbol de N filas. La fila 1 tiene 1 asterisco, la fila 2 tiene 3, la fila 3 tiene 5, y así sigue: cada fila tiene 2 más que la anterior. Cada fila empieza con espacios para que el árbol quede centrado: la última fila no lleva espacios.',
+        'Dibujá un árbol de N filas. La fila 1 tiene 1 asterisco, la fila 2 tiene 3, la fila 3 tiene 5, y así sigue: cada fila tiene 2 más que la anterior. Cada fila va en su propia línea.',
     dEn:
-        'Draw a tree with N rows. Row 1 has 1 asterisk, row 2 has 3, row 3 has 5, and so on: each row has 2 more than the previous one. Each row starts with spaces so the tree is centered: the last row has no spaces.',
+        'Draw a tree with N rows. Row 1 has 1 asterisk, row 2 has 3, row 3 has 5, and so on: each row has 2 more than the previous one. Each row goes on its own line.',
     iEs: 'Un entero N (1 a 20).',
     iEn: 'One integer N (1 to 20).',
     oEs: 'N líneas con el árbol.',
     oEn: 'N lines with the tree.',
     samples: [
-      ['3', '  *\n ***\n*****']
+      ['3', '*\n***\n*****']
     ],
     tests: [
       ['1', '*'],
-      ['4', '   *\n  ***\n *****\n*******']
+      ['4', '*\n***\n*****\n*******']
     ],
     hEs: [
-      'Hacé una tabla con tres columnas: fila, espacios, asteriscos. Completala para N = 3.',
-      'Un for recorre las filas; adentro, un for escribe los espacios y otro los asteriscos.'
+      'Hacé una tabla con dos columnas: fila y asteriscos. Completala para N = 4. ¿Qué cuenta relaciona las dos?',
+      'Un for recorre las filas; adentro, otro for escribe los asteriscos de esa fila.'
     ],
     hEn: [
-      'Make a table with three columns: row, spaces, asterisks. Fill it in for N = 3.',
-      'One for walks the rows; inside, one for prints the spaces and another the asterisks.'
+      'Make a table with two columns: row and asterisks. Fill it in for N = 4. Which formula links them?',
+      'One for walks the rows; inside, another for prints that row\'s asterisks.'
     ],
     concepts: ['for', 'for anidado'],
     xp: 145,
