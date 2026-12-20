@@ -1,11 +1,13 @@
-Imaginá una colonia de gatos donde cada mes aparecen nuevos michis siguiendo una regla mágica.
-Arrancamos con uno. El primer mes sigue siendo uno. Y a partir de ahí, cada mes es la suma de los dos meses anteriores.
-Uno, uno, dos, tres, cinco, ocho, trece... ¿ves? Dos más tres da cinco; tres más cinco da ocho.
-Esa regla se escribe así: efe de ene es igual a efe de ene menos uno, más efe de ene menos dos.
-La idea más directa es la recursión: para calcular efe de cinco, llamás a efe de cuatro y a efe de tres.
-Pero mirá lo que pasa: efe de tres se calcula dos veces. Y en efe de seis, peor. Cada llamada abre dos más.
-Con ene igual a cuarenta son más de cien millones de llamadas. La compu se cuelga y el juez dice: tiempo agotado.
-La versión veloz es una cinta: guardás los últimos dos números y vas avanzando.
-Cero y uno. Sumás: uno. Avanzás. Uno y uno: dos. Avanzás. Dos y tres: cinco. Cada paso usa solo lo anterior.
-Recursión te ayuda a pensar la idea; la cinta la hace correr rapidísimo. Más adelante vas a conocer la programación dinámica, que combina las dos.
-Ahora te toca: programá Fibonacci y hacé rugir a la colonia de gatos.
+¡Hola! Soy el Profe Miaurício. Hoy te cuento el problema de los gatitos de Fibonacci, que vas a programar ahora.
+Imaginá una colonia de gatos. Cada mes nacen michis nuevos, con una regla muy simple.
+El primer mes hay un gato. El segundo mes, también uno. Y desde ahí, cada mes es la suma de los dos meses anteriores.
+Mirá: uno, uno, dos, tres, cinco, ocho, trece. Dos más tres da cinco. Tres más cinco da ocho. ¿Ves el truco?
+En código, esa regla se escribe así: efe de ene es igual a efe de ene menos uno, más efe de ene menos dos.
+La primera idea es directa: para calcular efe de cinco, la función se llama a sí misma con cuatro y con tres.
+Eso se llama recursión. Pensarla es fácil. Pero mirá lo que pasa cuando la compu la ejecuta.
+Efe de tres se calcula acá... y acá otra vez. Con ene chiquito no se nota. Pero cada llamada abre dos más.
+Con ene igual a cuarenta, son más de cien millones de llamadas. La compu se cuelga, y el juez dice: tiempo agotado.
+Hay una versión rapidísima: una cinta. Solo guardás los últimos dos números y avanzás.
+Cero y uno suman uno. Avanzás. Uno y uno suman dos. Avanzás. Dos y tres suman cinco. Un paso por cada número.
+La recursión te ayuda a pensar la idea. La cinta la hace correr rápido. Más adelante vas a aprender programación dinámica, que junta las dos.
+Ahora te toca a vos: programá la colonia, y hacé rugir a esos michis.

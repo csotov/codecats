@@ -37,7 +37,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tv-skip')));
     await tester.pump();
     expect(find.byKey(const ValueKey('tv-play')), findsNothing);
-    expect(Progress.instance.talkSeen('tv_w5l6'), isTrue);
+    expect(Progress.instance.talkSeen('tv_v2_w5l6'), isTrue);
     await tester.tap(find.byKey(const ValueKey('open')));
     await tester.pump();
     expect(find.byKey(const ValueKey('tv-play')), findsNothing);
