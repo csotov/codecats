@@ -1,5 +1,5 @@
 /// Animated videos that introduce a topic, keyed by the level that first
-/// needs it. Horizontal 16:9, narrated by the Prof's voice; animated with
+/// needs it. Orientation may vary; narrated by the Prof's voice; animated with
 /// Remotion + three.js (see `tools/video/README.md`).
 class TopicVideo {
   const TopicVideo(this.asset, this.titleEs, this.titleEn, this.seconds,
@@ -16,7 +16,8 @@ class TopicVideo {
 
 const Map<String, TopicVideo> kTopicVideos = {
   'w5l6': TopicVideo('assets/video/fibonacci.mp4', 'Los gatitos de Fibonacci',
-      "Fibonacci's kittens", 127, version: 2),
+      "Fibonacci's kittens", 127,
+      version: 3),
 };
 
 TopicVideo? topicVideoFor(String levelId) => kTopicVideos[levelId];
