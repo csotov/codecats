@@ -101,6 +101,15 @@ class LevelProgress {
         ],
       );
 
+  /// What a new visit opens with: the last winning program of a solved
+  /// level, else the draft left behind (code, blocks).
+  (String, List<dynamic>?) get resumeCode {
+    if (solved && wins.isNotEmpty) {
+      return (wins.last['c'] as String, wins.last['b'] as List<dynamic>?);
+    }
+    return (code, blocksJson);
+  }
+
   /// Remembers [code] as a winning program (no duplicates; spacing and
   /// blank lines do not count as a difference).
   bool addWin(String code, {List<dynamic>? blocksJson}) {

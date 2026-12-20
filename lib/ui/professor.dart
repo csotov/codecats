@@ -780,41 +780,51 @@ class _ConversationViewState extends State<_ConversationView> {
     final l = L.instance;
     final last = _i == widget.lines.length - 1;
     final boss = widget.speaker == Speaker.boss;
-    return Material(
-      // Own dim layer so the character always stands out, boss in red.
-      color: (boss ? const Color(0xFF3A0008) : Colors.black)
-          .withValues(alpha: 0.78),
-      child: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                  20, MediaQuery.sizeOf(context).height * 0.22, 20, 20),
-              child: ProfessorSays(
-                key: ValueKey(_i),
-                text: widget.lines[_i],
-                voice: true,
-                avatarSize: 110,
-                speaker: widget.speaker,
-                footer: Row(
-                  children: [
-                    Text('${_i + 1}/${widget.lines.length}',
-                        style: const TextStyle(
-                            color: Color(0xFF7A6390), fontSize: 12)),
-                    const Spacer(),
-                    Tooltip(
-                      message: l.t(last ? 'tip_profe_done' : 'tip_profe_next'),
-                      child: FilledButton(
-                        autofocus: true,
-                        onPressed: _next,
-                        child: Text(last
-                            ? (widget.lastLabel ?? l.t('profe_go'))
-                            : l.t('profe_next')),
-                      ),
+    return GestureDetector(
+      // Tapping outside the bubble cancels the talk (and its voice).
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).pop(),
+      child: Material(
+        // Own dim layer so the character always stands out, boss in red.
+        color: (boss ? const Color(0xFF3A0008) : Colors.black)
+            .withValues(alpha: 0.78),
+        child: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                    20, MediaQuery.sizeOf(context).height * 0.22, 20, 20),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {},
+                  child: ProfessorSays(
+                    key: ValueKey(_i),
+                    text: widget.lines[_i],
+                    voice: true,
+                    avatarSize: 110,
+                    speaker: widget.speaker,
+                    footer: Row(
+                      children: [
+                        Text('${_i + 1}/${widget.lines.length}',
+                            style: const TextStyle(
+                                color: Color(0xFF7A6390), fontSize: 12)),
+                        const Spacer(),
+                        Tooltip(
+                          message:
+                              l.t(last ? 'tip_profe_done' : 'tip_profe_next'),
+                          child: FilledButton(
+                            autofocus: true,
+                            onPressed: _next,
+                            child: Text(last
+                                ? (widget.lastLabel ?? l.t('profe_go'))
+                                : l.t('profe_next')),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
