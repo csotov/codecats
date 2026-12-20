@@ -554,16 +554,38 @@ class _LevelScreenState extends State<LevelScreen>
         Sfx.level(w.id, w.levels.indexOf(widget.level));
       }
     }
-    // Every visit (or retry) starts clean: no leftover code from
-    // the previous attempt. Paid hints stay unlocked.
+    // A normal visit resumes: the code that won a solved level, or the
+    // draft left in an unsolved one. Exams, the notebook and the Bonus
+    // start clean. Paid hints stay unlocked.
     _roots = blocksFromJson(null);
     _savedCode = _starter;
     _promotedToCode = _codeOnly;
+    if (!widget.examMode && !widget.notebook && !widget.bonus) {
+      final lp = Progress.instance.of(widget.level.id);
+      // With a grader spec, a program with main() is cin/cout format and
+      // one without is grader format: only resume the current one.
+      final hasSpec = kGraderSpecs.containsKey(widget.level.id);
+      final (code, blocks) = lp.resumeCode(
+          fits: hasSpec
+              ? (c) => RegExp(r'\bmain\s*\(').hasMatch(c) == (_grader == null)
+              : null);
+      if (blocks != null && blocks.isNotEmpty && _usesBlocks) {
+        _roots = blocksFromJson(blocks);
+        _promotedToCode = false;
+      } else if (code.trim().isNotEmpty &&
+          (_codeOnly || code != blocksToCode(_roots))) {
+        _savedCode = code;
+        if (_usesBlocks) _promotedToCode = true;
+      }
+    }
     _hintsShown = Progress.instance.of(widget.level.id).hintsBought;
     if (_hintsShown < 1 && Tweaks.instance.has('hint1', widget.level.id)) {
       _hintsShown = 1;
     }
-    _tabController = TabController(length: _hybrid ? 2 : 1, vsync: this);
+    _tabController = TabController(
+        length: _hybrid ? 2 : 1,
+        initialIndex: _hybrid && _promotedToCode ? 1 : 0,
+        vsync: this);
   }
 
   Future<void> _introDone() async {
@@ -866,6 +888,8 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   void _persist() {
+    // Clean-start visits must not overwrite the draft kept for the map.
+    if (widget.examMode || widget.notebook || widget.bonus) return;
     Progress.instance.saveCode(
       widget.level.id,
       _currentCode,

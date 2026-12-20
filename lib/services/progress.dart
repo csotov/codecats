@@ -101,6 +101,21 @@ class LevelProgress {
         ],
       );
 
+  /// What a new visit opens with: the last winning program of a solved
+  /// level, else the draft left behind (code, blocks). [fits] rejects
+  /// programs written for the other judge format.
+  (String, List<dynamic>?) resumeCode({bool Function(String code)? fits}) {
+    bool ok(String c) => fits == null || fits(c);
+    if (solved && wins.isNotEmpty) {
+      for (final w in wins.reversed) {
+        if (ok(w['c'] as String)) {
+          return (w['c'] as String, w['b'] as List<dynamic>?);
+        }
+      }
+    }
+    return ok(code) ? (code, blocksJson) : ('', null);
+  }
+
   /// Remembers [code] as a winning program (no duplicates; spacing and
   /// blank lines do not count as a difference).
   bool addWin(String code, {List<dynamic>? blocksJson}) {
@@ -1021,6 +1036,10 @@ class Progress extends ChangeNotifier {
           p.reviewDue = math.max(p.reviewDue, r.reviewDue);
         }
         p.starMask |= r.starMask;
+        if (p.code.trim().isEmpty && r.code.trim().isNotEmpty) {
+          p.code = r.code;
+          p.blocksJson = r.blocksJson;
+        }
         for (final w in r.wins) {
           p.addWin(w['c'] as String, blocksJson: w['b'] as List<dynamic>?);
         }
