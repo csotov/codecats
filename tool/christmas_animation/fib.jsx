@@ -261,7 +261,9 @@ function TreePanel({f}) {
 function TlePanel({f}) {
   if (f < at(8) + 6 || f > at(9)) return null;
   const t = (f - at(8) - 6) / fps;
-  const calls = Math.round(Math.pow(2, clamp(t / 2.2) * 26.7)); // hasta ~100M
+  // Llamadas reales de la recursión directa con casos base f(0), f(1):
+  // C(n) = C(n-1) + C(n-2) + 1 = 2·fib(n+1) - 1; C(40) = 331.160.281.
+  const calls = Math.round(Math.exp(Math.log(331160281) * clamp(t / 2.2)));
   const shake = t > 1.6 ? sin(f * 1.7) * 6 : 0;
   const stamp = ease((t - 2.5) / .5);
   return <div style={{position: 'absolute', inset: 0, transform: `translateX(${shake}px)`}}>
