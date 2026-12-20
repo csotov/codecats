@@ -1,6 +1,7 @@
 import 'package:codecats/services/progress.dart';
 import 'package:codecats/ui/christmas_hunt.dart';
 import 'package:codecats/ui/map_screen.dart';
+import 'package:codecats/ui/notebook_notice.dart';
 import 'package:codecats/ui/review_screen.dart';
 import 'package:codecats/ui/splash.dart';
 import 'package:flutter/material.dart';
@@ -42,17 +43,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(MapScreen), findsOneWidget);
     expect(find.text('Regalos y duendes escondidos · 0/6'), findsOneWidget);
-    await tester.ensureVisible(practice);
-    await tester.tap(practice);
+    expect(find.text('¡Ganá hasta 5 gorritos extra!').hitTestable(),
+        findsOneWidget);
+    await tester.tap(find.text('Abrir el cuaderno →').hitTestable());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final notebook = find.byType(ReviewScreen);
     expect(find.descendant(of: notebook, matching: practice), findsOneWidget);
+    expect(p.talkSeen(NotebookNotice.id), isTrue);
     expect(
         find.descendant(
-            of: notebook,
-            matching:
-                find.textContaining('5 gorritos extra una vez por nivel')),
+            of: notebook, matching: find.textContaining('5 extra por nivel')),
         findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

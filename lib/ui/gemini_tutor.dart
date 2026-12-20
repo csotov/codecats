@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../data/ref_solutions.dart';
 import '../models.dart';
 import '../services/cloud.dart';
+import '../services/progress.dart';
 
 /// Lost battles and questions to Gemini before it may show the solution.
 const kTutorFailsForSolution = 3;
@@ -17,9 +18,11 @@ final _chats = <String, List<({bool me, String text})>>{};
 /// Gemini as a tutor in a side panel (half the screen on wide layouts).
 Future<void> openGeminiTutor(BuildContext context,
     {required Level level,
+    required bool notebook,
     required String problem,
     required String Function() code,
-    required int Function() fails}) {
+    required int Function() fails,
+    http.Client? client}) {
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,
@@ -35,7 +38,12 @@ Future<void> openGeminiTutor(BuildContext context,
             padding:
                 EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
             child: _TutorPanel(
-                level: level, problem: problem, code: code, fails: fails),
+                level: level,
+                notebook: notebook,
+                problem: problem,
+                client: client,
+                code: code,
+                fails: fails),
           ),
         ),
       );
@@ -51,11 +59,15 @@ Future<void> openGeminiTutor(BuildContext context,
 class _TutorPanel extends StatefulWidget {
   const _TutorPanel(
       {required this.level,
+      required this.notebook,
       required this.problem,
+      this.client,
       required this.code,
       required this.fails});
   final Level level;
+  final bool notebook;
   final String problem;
+  final http.Client? client;
   final String Function() code;
   final int Function() fails;
 
@@ -69,11 +81,13 @@ class _TutorPanelState extends State<_TutorPanel> {
   bool _busy = false;
 
   List<({bool me, String text})> get _msgs => _chats.putIfAbsent(
-      '${Cloud.instance.user?.id}/${widget.level.id}', () => []);
+      '${Cloud.instance.user?.id}/${Progress.instance.active?.id}/${widget.level.id}/${widget.notebook}',
+      () => []);
 
   int get _asked => _msgs.where((m) => m.me).length;
 
   bool get _solutionOpen =>
+      !widget.notebook &&
       widget.fails() >= kTutorFailsForSolution &&
       _asked >= kTutorAsksForSolution;
 
@@ -88,38 +102,56 @@ class _TutorPanelState extends State<_TutorPanel> {
     final q = _ctrl.text.trim();
     if (q.isEmpty || _busy) return;
     _ctrl.clear();
+    final msgs = _msgs;
+    final notebook = widget.notebook;
+    final levelId = widget.level.id;
+    final player = (Cloud.instance.user?.id, Progress.instance.active?.id);
     setState(() {
-      _msgs.add((me: true, text: q));
+      msgs.add((me: true, text: q));
       _busy = true;
     });
     _toBottom();
-    final code = widget.code();
-    final sol = _solutionOpen ? refSolution(widget.level.id) : null;
+    final code = notebook ? null : widget.code();
+    final sol = _solutionOpen ? refSolution(levelId) : null;
+    final n = _asked;
     String a;
+    String? concept;
     try {
       final token =
           Cloud.instance.client?.auth.currentSession?.accessToken ?? '';
-      final r = await http
-          .post(
-            Uri.parse('${Cloud.url}/functions/v1/tutor'),
-            headers: {
-              'Authorization': 'Bearer $token',
-              'apikey': Cloud.anonKey,
-              'Content-Type': 'application/json',
-            },
-            body: jsonEncode({
-              'problem': widget.problem,
-              'code': code,
-              'solution': sol,
-              'messages': [
-                for (final m in _msgs)
-                  {'role': m.me ? 'user' : 'model', 'text': m.text}
-              ],
-            }),
-          )
-          .timeout(const Duration(seconds: 45));
+      final post = widget.client?.post ?? http.post;
+      final r = await post(
+        Uri.parse('${Cloud.url}/functions/v1/tutor'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'apikey': Cloud.anonKey,
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          if (notebook)
+            'mode': 'notebook'
+          else ...{
+            'problem': widget.problem,
+            'code': code,
+            'solution': sol,
+          },
+          'messages': [
+            for (final m in msgs.skip(math.max(0, msgs.length - 16)))
+              {
+                'role': m.me ? 'user' : 'model',
+                'text': m.text.substring(0, math.min(m.text.length, 2000))
+              }
+          ],
+        }),
+      ).timeout(const Duration(seconds: 45));
       final d = jsonDecode(r.body) as Map<String, dynamic>;
-      a = d['text'] as String? ??
+      if (notebook && d['mode'] == 'notebook') {
+        concept = d['concept'] as String?;
+      }
+      // A legacy endpoint must not accidentally display a normal tutor answer.
+      a = (!notebook || d['mode'] == 'notebook'
+              ? d['text'] as String?
+              : null) ??
           switch (d['error']) {
             'login' => 'Para hablar con Gemini tenés que entrar a tu cuenta.',
             'busy' =>
@@ -129,16 +161,20 @@ class _TutorPanelState extends State<_TutorPanel> {
     } catch (_) {
       a = 'No me pude conectar con Gemini. Revisá internet y probá de nuevo.';
     }
-    Cloud.instance.log('gemini_ask', levelId: widget.level.id, data: {
-      'q': q,
-      'a': a,
-      'code': code,
-      'n': _asked,
-      'solution_open': sol != null,
-    });
+    if (player == (Cloud.instance.user?.id, Progress.instance.active?.id)) {
+      Cloud.instance.log('gemini_ask', levelId: levelId, data: {
+        'q': q,
+        'a': a,
+        if (!notebook) 'code': code,
+        'notebook': notebook,
+        if (concept != null) 'concept': concept,
+        'n': n,
+        'solution_open': sol != null,
+      });
+    }
+    msgs.add((me: false, text: a));
     if (!mounted) return;
     setState(() {
-      _msgs.add((me: false, text: a));
       _busy = false;
     });
     _toBottom();
@@ -164,9 +200,11 @@ class _TutorPanelState extends State<_TutorPanel> {
               leading: const Text('✨', style: TextStyle(fontSize: 24)),
               title: const Text('Gemini, tu tutor',
                   style: TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(_solutionOpen
-                  ? 'Si seguís trabado, ya te puede mostrar la solución.'
-                  : 'Te guía con preguntas. No te da la solución.'),
+              subtitle: Text(widget.notebook
+                  ? 'Cuaderno de errores: conceptos sí; pistas extra, código y soluciones, no.'
+                  : _solutionOpen
+                      ? 'Si seguís trabado, ya te puede mostrar la solución.'
+                      : 'Te guía con preguntas. No te da la solución.'),
               trailing: IconButton(
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).pop(),
@@ -179,10 +217,11 @@ class _TutorPanelState extends State<_TutorPanel> {
                 padding: const EdgeInsets.all(12),
                 children: [
                   if (_msgs.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Text(
-                          'Contale qué no entendés o qué te sale mal. Gemini ya ve el problema y tu código.'),
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(widget.notebook
+                          ? '¿Qué idea querés entender mejor? Por ejemplo: «¿Por qué un if no repite?». En el cuaderno Gemini no ve el enunciado ni tu editor.'
+                          : 'Contale qué no entendés o qué te sale mal. Gemini ya ve el problema y tu código.'),
                     ),
                   for (final m in _msgs) _bubble(m.me, m.text),
                   if (_busy)

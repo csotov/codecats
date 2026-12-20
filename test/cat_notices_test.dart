@@ -66,6 +66,10 @@ void main() {
 
     await tester.pump(const Duration(seconds: 2));
     await settle();
+    await tester.tap(find.text('Ahora no'));
+    await settle();
+    await tester.pump(const Duration(seconds: 2));
+    await settle();
     expect(find.text('Gato Millonario'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await settle();

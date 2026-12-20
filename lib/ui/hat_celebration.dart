@@ -13,18 +13,21 @@ import 'theme.dart';
 /// extra effect per tier.
 class HatCelebration {
   static Future<void> showLevelReward(BuildContext context,
-      {required int hats, required int total}) {
-    final coins = Progress.kHatCoins * hats;
-    const bonus = Progress.kNotebookBonusHats;
-    if (hats < bonus) return show(context, coins: coins, total: total);
+      {required int regular, required int notebook, required int total}) {
+    final coins = Progress.kHatCoins * (regular + notebook);
+    if (notebook == 0) return show(context, coins: coins, total: total);
     final l = L.instance;
     return show(context,
         coins: coins,
         total: total,
-        title: l.pick('¡Ganaste $bonus gorritos por el cuaderno de errores!',
-            'You earned $bonus caps from the error notebook!'),
+        title: l.pick('¡Ganaste $notebook gorritos por el cuaderno de errores!',
+            'You earned $notebook caps from the error notebook!'),
         subtitle: [
-          if (hats > bonus)
+          if (notebook == Progress.kNotebookPartialHats)
+            l.pick(
+                '¡Resolviste el nivel! Si volvés y acertás, completás los cinco.',
+                'You solved the level! Come back and answer correctly to reach five.'),
+          if (regular > 0)
             l.pick('Además, +1 gorrito normal del nivel.',
                 'Plus the level’s regular cap.'),
           l.pick('+$coins Miaudólares · llevás $total 🧢',
