@@ -29,6 +29,7 @@ import 'dashboard.dart';
 import 'departamental_screen.dart';
 import 'christmas_screen.dart';
 import 'christmas_hunt.dart';
+import 'golden_card.dart';
 import 'hat_celebration.dart';
 import 'keyboard_scroll.dart';
 import 'level_screen.dart';
@@ -109,7 +110,8 @@ class _MapScreenState extends State<MapScreen> {
       }
       if (Progress.warm) {
         _badgePopup = true;
-        final shown = await claimSleighPrize(context);
+        final shown = await claimSleighPrize(context) ||
+            (mounted && await claimGoldenPrize(context));
         _badgePopup = false;
         if (shown) return;
       }

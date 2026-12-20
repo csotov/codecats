@@ -1242,6 +1242,8 @@ class _LevelScreenState extends State<LevelScreen>
     if (golden != null && mounted) {
       await GoldenCardDialog.show(context, golden);
       if (!mounted) return;
+      await claimGoldenPrize(context);
+      if (!mounted) return;
     }
     if (hadFails && mounted && !widget.examMode) {
       Cloud.instance.log(

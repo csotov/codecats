@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../data/cats.dart';
 import '../l10n.dart';
+import '../services/cloud.dart';
 import '../services/progress.dart';
+import 'hat_celebration.dart';
 import 'theme.dart';
 
 /// A cat photo in a golden frame (no video): the Bonus level prize.
@@ -114,4 +116,24 @@ class GoldenCardDialog {
       ),
     );
   }
+}
+
+/// Pays the golden-card prize the first time 15 cards are collected
+/// (also for cards won before the prize existed). True when shown.
+Future<bool> claimGoldenPrize(BuildContext context) async {
+  final p = Progress.instance, l = L.instance;
+  if (!p.claimGoldenPrize()) return false;
+  Cloud.instance.log('golden_prize', data: {
+    'hats': Progress.kGoldenPrizeHats,
+    'cards': p.goldenCards.length,
+  });
+  if (!context.mounted) return true;
+  await HatCelebration.show(context,
+      coins: Progress.kHatCoins * Progress.kGoldenPrizeHats,
+      total: p.hats,
+      title: l.pick('¡15 cartas doradas!', '15 golden cards!'),
+      subtitle: l.pick(
+          'Ganaste ${Progress.kGoldenPrizeCards} Bonus dorados del cuaderno de errores: +${Progress.kGoldenPrizeHats} gorritos',
+          'You won ${Progress.kGoldenPrizeCards} golden Bonus levels in the error notebook: +${Progress.kGoldenPrizeHats} caps'));
+  return true;
 }
