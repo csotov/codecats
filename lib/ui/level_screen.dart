@@ -562,7 +562,13 @@ class _LevelScreenState extends State<LevelScreen>
     _promotedToCode = _codeOnly;
     if (!widget.examMode && !widget.notebook && !widget.bonus) {
       final lp = Progress.instance.of(widget.level.id);
-      final (code, blocks) = lp.resumeCode;
+      // With a grader spec, a program with main() is cin/cout format and
+      // one without is grader format: only resume the current one.
+      final hasSpec = kGraderSpecs.containsKey(widget.level.id);
+      final (code, blocks) = lp.resumeCode(
+          fits: hasSpec
+              ? (c) => RegExp(r'\bmain\s*\(').hasMatch(c) == (_grader == null)
+              : null);
       if (blocks != null && blocks.isNotEmpty && _usesBlocks) {
         _roots = blocksFromJson(blocks);
         _promotedToCode = false;
@@ -882,6 +888,8 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   void _persist() {
+    // Clean-start visits must not overwrite the draft kept for the map.
+    if (widget.examMode || widget.notebook || widget.bonus) return;
     Progress.instance.saveCode(
       widget.level.id,
       _currentCode,

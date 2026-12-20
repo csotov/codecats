@@ -107,7 +107,8 @@ String reorderCode(String levelId, String own) {
 /// The route for today's Bonus: always "order the code" (a level waiting to
 /// be rewritten from scratch opens the empty editor instead).
 Route<void> bonusRoute(Level level) {
-  final code = reorderCode(level.id, Progress.instance.of(level.id).code);
+  final code =
+      reorderCode(level.id, Progress.instance.of(level.id).resumeCode().$1);
   final redo = Progress.instance.redoPending(level.id);
   if (redo || reorderLines(code.split('\n')).length < 3) {
     return MaterialPageRoute(
@@ -137,8 +138,9 @@ class _BonusVariantScreenState extends State<BonusVariantScreen> {
   final _rnd = math.Random();
   final _scroll = ScrollController();
   late final String _code = widget.variant == BonusVariant.reorder
-      ? reorderCode(widget.level.id, Progress.instance.of(widget.level.id).code)
-      : Progress.instance.of(widget.level.id).code;
+      ? reorderCode(widget.level.id,
+          Progress.instance.of(widget.level.id).resumeCode().$1)
+      : Progress.instance.of(widget.level.id).resumeCode().$1;
   late final List<String> _lines = _code.split('\n');
   // find the bug
   late final (int, String)? _bug = mutateCode(_code, _rnd);
