@@ -14,6 +14,14 @@ import 'services/tweaks.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The cloud (session restore + profile fetch) is several network
+  // round-trips: start it at once, in parallel with the local loads, so
+  // the first frame never waits for it yet account linking still lands
+  // before the player can open a level.
+  unawaited(() async {
+    await Cloud.instance.init();
+    if (Cloud.instance.signedIn) unawaited(Progress.instance.linkAccount());
+  }());
   await Sfx.init();
   CoachStore.instance.load();
   Progress.appStart = DateTime.now();
@@ -25,12 +33,6 @@ Future<void> main() async {
   await GraderPref.load();
   warmUpVoices();
   runApp(CodeCatsApp());
-  // The cloud (session restore + profile fetch) is several network
-  // round-trips; run it after the first frame so startup is instant.
-  unawaited(() async {
-    await Cloud.instance.init();
-    if (Cloud.instance.signedIn) unawaited(Progress.instance.linkAccount());
-  }());
   Sfx.menu(); // fire-and-forget; browsers may delay audio until first tap
   // A key press also counts as a user gesture for the browser.
   HardwareKeyboard.instance.addHandler((e) {
