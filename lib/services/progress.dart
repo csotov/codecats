@@ -112,7 +112,6 @@ class LevelProgress {
           return (w['c'] as String, w['b'] as List<dynamic>?);
         }
       }
-      return ('', null);
     }
     return ok(code) ? (code, blocksJson) : ('', null);
   }

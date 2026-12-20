@@ -21,6 +21,9 @@ void main() {
     final lp = LevelProgress(code: 'int main() {}');
     expect(lp.resumeCode(fits: grader).$1, '');
     lp.solved = true;
+    lp.addWin('int main() { return 0; }');
+    lp.code = 'int doble(int n) {';
+    expect(lp.resumeCode(fits: grader).$1, 'int doble(int n) {');
     lp.addWin('int doble(int n) { return 2 * n; }');
     lp.addWin('int main() { return 0; }');
     expect(
