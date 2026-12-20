@@ -6,7 +6,7 @@ class ClawTopic {
   final String id, label;
 
   /// 1-based position in `kWorlds` of the world that teaches it (the
-  /// Toolbox sits sixth, so `w6` is seventh).
+  /// Toolbox sits sixth and teaches `sort` and binary search).
   final int world;
   final int color;
 }
@@ -18,13 +18,13 @@ const kClawTopics = <ClawTopic>[
   ClawTopic('while', 'while', 3, 0xFF6DE4B5),
   ClawTopic('arr', 'a[i]', 4, 0xFFFF8FB1),
   ClawTopic('fn', 'f(x)', 5, 0xFFC9A0FF),
-  ClawTopic('sort', 'sort', 7, 0xFFFF9F4D),
+  ClawTopic('sort', 'sort', 6, 0xFFFF9F4D),
   ClawTopic('pila', 'pila', 8, 0xFF8FD3FF),
   ClawTopic('pre', 'pre[i]', 9, 0xFFFFE08A),
   ClawTopic('greedy', 'greedy', 9, 0xFF9BE37B),
   ClawTopic('dp', 'dp', 9, 0xFFFF6B9A),
   ClawTopic('bfs', 'BFS', 10, 0xFF7AF0E0),
-  ClawTopic('bin', 'bin', 13, 0xFFD9B3FF),
+  ClawTopic('bin', 'bin', 6, 0xFFD9B3FF),
 ];
 
 ClawTopic clawTopic(String id) => kClawTopics.firstWhere((t) => t.id == id);
