@@ -477,8 +477,9 @@ final List<CatBadge> kGoalBadges = [
       art: '🌟',
       goalEs: 'Encendé las diez luces y superá al Guardián de la Escarcha.',
       goalEn: 'Light all ten bulbs and beat the Frost Guardian.',
-      earned: (p) =>
-          kChristmasLevels.every((lv) => p.levels[lv.id]?.solved == true)),
+      earned: (p) => kChristmasLevels
+          .take(kNorthStarLength)
+          .every((lv) => p.levels[lv.id]?.solved == true)),
   CatBadge(
       id: 'g_early',
       nameEs: 'Madrugador',
