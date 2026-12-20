@@ -463,6 +463,22 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
+  /// Prize for collecting [kGoldenPrizeCards] golden cards.
+  static const kGoldenPrizeCards = 15, kGoldenPrizeHats = 30;
+  bool get goldenPrizeClaimed => mathGym.containsKey('golden15_prize');
+
+  /// Pays the golden-card prize once [kGoldenPrizeCards] are collected.
+  bool claimGoldenPrize() {
+    if (goldenPrizeClaimed || goldenCards.length < kGoldenPrizeCards) {
+      return false;
+    }
+    mathGym['golden15_prize'] = [1, 0];
+    coins += kHatCoins * kGoldenPrizeHats;
+    _save();
+    notifyListeners();
+    return true;
+  }
+
   /// Raise the Miaudólares paid for OBI task [id] to [target]; [legacyPaid]
   /// is what the old 1-per-5-points rule already paid. Returns the top-up.
   int topUpObi(String id, int target, int legacyPaid) {
@@ -1413,7 +1429,8 @@ class Progress extends ChangeNotifier {
           (kNotebookBonusHats - 1) +
       earlyHats +
       giftHatsGiven * kGiftHats +
-      (huntPrizeClaimed ? kHuntHats : 0);
+      (huntPrizeClaimed ? kHuntHats : 0) +
+      (goldenPrizeClaimed ? kGoldenPrizeHats : 0);
 
   /// One-time gift: each of the next [kGiftHatRounds] new levels won pays
   /// [kGiftHats] Gorritos Gatunos.
@@ -2110,7 +2127,8 @@ class Progress extends ChangeNotifier {
     equippedBadge = '';
     hatMade = List.filled(kHatTrade.length, 0);
     bonusDay = 0;
-    mathGym.removeWhere((key, _) => key.startsWith('xmas26_'));
+    mathGym.removeWhere(
+        (key, _) => key.startsWith('xmas26_') || key == 'golden15_prize');
     contestIds = const [];
     contestEndMs = 0;
     earlyDeadline = earlyOfferDay = earlyHats = earlyTodayDay = 0;
