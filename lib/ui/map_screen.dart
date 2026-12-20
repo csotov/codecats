@@ -28,6 +28,7 @@ import 'contest.dart';
 import 'dashboard.dart';
 import 'departamental_screen.dart';
 import 'christmas_screen.dart';
+import 'claw_screen.dart';
 import 'christmas_hunt.dart';
 import 'golden_card.dart';
 import 'hat_celebration.dart';
@@ -473,6 +474,7 @@ class _MapScreenState extends State<MapScreen> {
                             builder: (_) => const ReviewScreen())),
                   ),
                 ),
+                _clawBanner(),
                 if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
                 _departamentalBanner(),
                 RankXpBar(),
@@ -951,6 +953,35 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _clawBanner() {
+    final l = L.instance;
+    final left = Progress.instance.clawPullsLeft;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: const Color(0xFF2B1A4F),
+        shape: const Border.fromBorderSide(
+            BorderSide(color: Color(0xFFFFD86B), width: 2)),
+        child: ListTile(
+          key: const ValueKey('claw-banner'),
+          leading: const Text('🕹️', style: TextStyle(fontSize: 28)),
+          title: Text(l.pick('La garra de Miaurício', "Miaurício's claw"),
+              style: const TextStyle(
+                  fontFamily: 'monospace', fontWeight: FontWeight.w900)),
+          subtitle: Text(left > 0
+              ? l.pick(
+                  'Tenés $left ${left == 1 ? 'tirada' : 'tiradas'}: ganá piezas de código y gatitos 8 bits',
+                  'You have $left ${left == 1 ? 'pull' : 'pulls'}: win code pieces and 8-bit kittens')
+              : l.pick('Ganá un nivel nuevo para conseguir otra tirada',
+                  'Win a new level to earn another pull')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const ClawScreen())),
         ),
       ),
     );

@@ -131,7 +131,9 @@ class _LevelIntroState extends State<LevelIntro>
                       Opacity(
                         opacity: _seg(0.0, 0.15),
                         child: Text(
-                          event
+                          lv.id.startsWith('claw')
+                              ? l.pick('🕹️ LA GARRA', '🕹️ THE CLAW')
+                              : event
                               ? l.pick('🎄 TALLER DE NAVIDAD',
                                   '🎄 CHRISTMAS WORKSHOP')
                               : '${l.t('world').toUpperCase()} ${wi + 1}'
@@ -152,6 +154,8 @@ class _LevelIntroState extends State<LevelIntro>
                           child: Text(
                             lv.boss
                                 ? '🔥 ${l.t('boss')}'
+                                : lv.id.startsWith('claw')
+                                ? l.pick('LEGENDARIO', 'LEGENDARY')
                                 : '${l.t('level').toUpperCase()} ${li + 1}',
                             style: TextStyle(
                               fontSize: 56,

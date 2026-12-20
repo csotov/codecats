@@ -4,6 +4,7 @@ import '../models.dart';
 import '../services/progress.dart';
 import 'coach_problems.dart';
 import 'christmas.dart';
+import 'claw_levels.dart';
 import 'contest_pool.dart';
 import 'halloween.dart';
 import 'world1.dart';
@@ -79,7 +80,7 @@ Level? levelById(String id) {
   for (final l in allLevels) {
     if (l.id == id) return l;
   }
-  for (final l in [...kChristmasLevels, ...kHalloweenLevels]) {
+  for (final l in [...kChristmasLevels, ...kHalloweenLevels, ...kClawLevels]) {
     if (l.id == id) return l;
   }
   for (final l in [

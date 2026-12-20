@@ -1707,7 +1707,9 @@ class _LevelScreenState extends State<LevelScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isChristmasLevel(lv.id)
+                        lv.id.startsWith('claw')
+                            ? '🕹️ ${l.pick('Garra · Problema legendario', 'Claw · Legendary problem')}'
+                            : isChristmasLevel(lv.id)
                             ? '🎄 ${l.pick('Navidad', 'Christmas')} · ${lv.boss ? l.t('boss') : '${l.t('level')} ${kChristmasLevels.indexWhere((e) => e.id == lv.id) + 1}'}'
                             : '${l.t('world')} ${w == null ? '' : kWorlds.indexOf(w) + 1}'
                                 ' · ${lv.boss ? l.t('boss') : '${l.t('level')} ${levelIndexInWorld(lv) + 1}'}',
@@ -2765,7 +2767,7 @@ bool autoRemoteJudge(Level level) {
   if (level.mode != EditorMode.code) return false;
   // USACO problems need vector/string/<algorithm>, which the browser
   // engine lacks: always judge them with real g++.
-  if (RegExp(r'^u[be]\d').hasMatch(level.id)) return true;
+  if (RegExp(r'^u[be]\d|^claw').hasMatch(level.id)) return true;
   final m = RegExp(r'^w(\d+)l').firstMatch(level.id);
   return m != null && int.parse(m.group(1)!) >= 6;
 }
