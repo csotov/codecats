@@ -5,7 +5,8 @@ class ClawTopic {
   const ClawTopic(this.id, this.label, this.world, this.color);
   final String id, label;
 
-  /// 1-based campaign world that teaches it.
+  /// 1-based position in `kWorlds` of the world that teaches it (the
+  /// Toolbox sits sixth, so `w6` is seventh).
   final int world;
   final int color;
 }
@@ -17,13 +18,13 @@ const kClawTopics = <ClawTopic>[
   ClawTopic('while', 'while', 3, 0xFF6DE4B5),
   ClawTopic('arr', 'a[i]', 4, 0xFFFF8FB1),
   ClawTopic('fn', 'f(x)', 5, 0xFFC9A0FF),
-  ClawTopic('sort', 'sort', 6, 0xFFFF9F4D),
-  ClawTopic('pila', 'pila', 7, 0xFF8FD3FF),
-  ClawTopic('pre', 'pre[i]', 8, 0xFFFFE08A),
-  ClawTopic('greedy', 'greedy', 8, 0xFF9BE37B),
-  ClawTopic('dp', 'dp', 8, 0xFFFF6B9A),
-  ClawTopic('bfs', 'BFS', 9, 0xFF7AF0E0),
-  ClawTopic('bin', 'bin', 12, 0xFFD9B3FF),
+  ClawTopic('sort', 'sort', 7, 0xFFFF9F4D),
+  ClawTopic('pila', 'pila', 8, 0xFF8FD3FF),
+  ClawTopic('pre', 'pre[i]', 9, 0xFFFFE08A),
+  ClawTopic('greedy', 'greedy', 9, 0xFF9BE37B),
+  ClawTopic('dp', 'dp', 9, 0xFFFF6B9A),
+  ClawTopic('bfs', 'BFS', 10, 0xFF7AF0E0),
+  ClawTopic('bin', 'bin', 13, 0xFFD9B3FF),
 ];
 
 ClawTopic clawTopic(String id) => kClawTopics.firstWhere((t) => t.id == id);
@@ -354,6 +355,46 @@ class ClawRecipe {
   /// 8-bit cat won by solving the problem.
   final String cat;
 }
+
+/// English for the options written in Spanish; code options stay as is.
+const kClawOptionEn = <String, String>{
+  '2·n pasos': '2·n steps',
+  'n·n pasos': 'n·n steps',
+  'Un arreglo': 'An array',
+  'Para no repetir el mismo código': 'To avoid repeating the same code',
+  'Para que el programa corra más rápido': 'To make the program run faster',
+  'Para hallar los dos más cercanos': 'To find the two closest',
+  'Para sumar todos': 'To add them all',
+  'El último que entró': 'The last one in',
+  'El primero que entró': 'The first one in',
+  'Una pila': 'A stack',
+  'Una cola': 'A queue',
+  'Responder muchas sumas de tramos rápido': 'Answering many range sums fast',
+  'Ordenar': 'Sorting',
+  'Elige lo mejor en cada paso': 'Picks the best at each step',
+  'Prueba todas las combinaciones': 'Tries every combination',
+  'termina antes': 'ends first',
+  'empieza antes': 'starts first',
+  'ordenar': 'sort',
+  'usar BFS': 'use BFS',
+  'respuestas de problemas más chicos': 'answers to smaller problems',
+  'los datos ordenados': 'the sorted data',
+  'qué significa dp[i]': 'what dp[i] means',
+  'el for': 'the for loop',
+  'el camino con menos pasos': 'the path with the fewest steps',
+  'cualquier camino': 'any path',
+  'cola': 'queue',
+  'pila': 'stack',
+  'Para no volver a entrar': 'To avoid entering again',
+  'Para ordenarla': 'To sort it',
+  '20 pasos': '20 steps',
+  '1000 pasos': '1000 steps',
+  '500.000 pasos': '500,000 steps',
+  'ordenados': 'sorted',
+  'sin repetidos': 'free of repeats',
+  'En la mitad izquierda': 'In the left half',
+  'En la mitad derecha': 'In the right half',
+};
 
 const kClawRecipes = <ClawRecipe>[
   ClawRecipe('claw1', 'Detector de picos', 'Peak detector', {'for': 3, 'if': 3},

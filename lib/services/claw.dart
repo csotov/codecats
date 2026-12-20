@@ -48,9 +48,7 @@ class Claw {
   int get untilCat => math.max(1, kPity - sinceCat);
 
   int freeLeft(int day) {
-    final d = m['claw_day'];
-    if (d == null || d[0] != day) return kFreePerDay;
-    return math.max(0, kFreePerDay - d[1]);
+    return math.max(0, kFreePerDay - (m['claw_d_$day']?[0] ?? 0));
   }
 
   int available(int day) => freeLeft(day) + tickets;
@@ -110,7 +108,10 @@ class Claw {
     if (free <= 0 && tickets <= 0) return null;
     final n = _n;
     if (free > 0) {
-      m['claw_day'] = [day, kFreePerDay - free + 1];
+      // One key per day: a shared key would max-merge today's date with
+      // yesterday's count.
+      m.removeWhere((k, _) => k.startsWith('claw_d_') && k != 'claw_d_$day');
+      (m['claw_d_$day'] ??= [0, 0])[0]++;
     } else {
       n[2]++;
     }

@@ -244,7 +244,7 @@ class _ClawScreenState extends State<ClawScreen>
                               if (i == q.right) Sfx.victory();
                               set(() => chosen = i);
                             },
-                      child: Text(o,
+                      child: Text(l.pick(o, kClawOptionEn[o] ?? o),
                           style: const TextStyle(
                               fontFamily: 'monospace', color: Colors.white)),
                     ),

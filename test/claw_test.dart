@@ -147,6 +147,35 @@ void main() {
     expect(Claw.known(kClawRecipes[2], 3), isFalse);
   });
 
+  test('free pulls survive the cloud max-merge across days', () {
+    final m = <String, List<int>>{};
+    final c = Claw(m), rnd = Random(1);
+    for (var i = 0; i < 3; i++) {
+      c.pull(rnd, day: 10, worlds: 3);
+    }
+    final cloud = {
+      for (final e in m.entries) e.key: [...e.value]
+    };
+    c.pull(rnd, day: 11, worlds: 3);
+    cloud.forEach((k, v) {
+      final mine = m[k] ??= [0, 0];
+      for (var i = 0; i < v.length; i++) {
+        if (v[i] > mine[i]) mine[i] = v[i];
+      }
+    });
+    expect(c.freeLeft(11), 2);
+  });
+
+  test('English has every option translated or in code', () {
+    for (final q in kClawQuestions.values.expand((q) => q)) {
+      for (final o in q.options) {
+        if (RegExp(r'[áéíóúñ¿]| (que|pasos|el|la|los) ').hasMatch(' $o ')) {
+          expect(kClawOptionEn, contains(o));
+        }
+      }
+    }
+  });
+
   test('pulls are earned by new and notebook wins, not replays', () async {
     final p = Progress.instance;
     final id = kWorlds.first.levels.first.id;
@@ -156,8 +185,15 @@ void main() {
     p.recordSolve(id, 100, 3);
     expect(p.claw.tickets, t + Claw.kWinPulls);
     p.recordSolve(id, 100, 3, notebook: true);
+    expect(p.claw.tickets, t + Claw.kWinPulls);
+    p.recordFail(id);
+    p.recordSolve(id, 100, 3, notebook: true);
     expect(p.claw.tickets, t + Claw.kWinPulls + Claw.kNotebookPulls);
-    p.recordSolve('claw1', 300, 3);
+    // Sending it again completes no review.
+    p.recordSolve(id, 100, 3, notebook: true);
+    expect(p.claw.tickets, t + Claw.kWinPulls + Claw.kNotebookPulls);
+    p.recordFail('claw1');
+    p.recordSolve('claw1', 300, 3, notebook: true);
     expect(p.claw.tickets,
         t + Claw.kWinPulls + Claw.kNotebookPulls + Claw.kLegendPulls);
     await p.reset();

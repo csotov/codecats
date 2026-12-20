@@ -482,6 +482,7 @@ class Progress extends ChangeNotifier {
 
   /// Prize for collecting [kGoldenPrizeCards] golden cards.
   static const kGoldenPrizeCards = 15, kGoldenPrizeHats = 30;
+
   /// The claw machine; its counters live in [mathGym] under `claw_`.
   Claw get claw => Claw(mathGym);
 
@@ -1220,12 +1221,13 @@ class Progress extends ChangeNotifier {
         coinsForSolve(firstSolve: !p.solved, stars: stars, boss: boss);
     if (p.solved && !_payReplay(DateTime.now())) lastCoinsEarned = 0;
     if (!p.solved) blitzMin++;
-    // Pulls are earned by new wins and notebook wins, never by replays.
-    if (notebook) {
-      claw.earn(Claw.kNotebookPulls);
-    } else if (!p.solved) {
-      claw.earn(levelId.startsWith('claw') ? Claw.kLegendPulls : Claw.kWinPulls);
-    }
+    // Pulls are earned by new wins and by notebook wins that complete a
+    // review, never by replays.
+    var pulls = p.solved
+        ? 0
+        : levelId.startsWith('claw')
+            ? Claw.kLegendPulls
+            : Claw.kWinPulls;
     coins += lastCoinsEarned;
     if (earlyIsToday && !(earlyFromAt?.isAfter(DateTime.now()) ?? false)) {
       earlyWon = true;
@@ -1246,9 +1248,11 @@ class Progress extends ChangeNotifier {
       if (p.reviewStage == 0 || today >= p.reviewDue) {
         if (p.reviewStage >= 1) _bumpDay(3);
         p.reviewStage++;
+        if (notebook) pulls = math.max(pulls, Claw.kNotebookPulls);
         p.reviewDue = today + (p.reviewStage == 1 || redo ? 3 : 10);
       }
     }
+    if (pulls > 0) claw.earn(pulls);
     lastRedoScheduled = _scheduleRedo(p, _epochDay(DateTime.now()) + 1);
     streak++;
     _bumpDayStreak();
@@ -2180,11 +2184,10 @@ class Progress extends ChangeNotifier {
     equippedBadge = '';
     hatMade = List.filled(kHatTrade.length, 0);
     bonusDay = 0;
-    mathGym.removeWhere(
-        (key, _) =>
-            key.startsWith('xmas26_') ||
-            key.startsWith('claw_') ||
-            key == 'golden15_prize');
+    mathGym.removeWhere((key, _) =>
+        key.startsWith('xmas26_') ||
+        key.startsWith('claw_') ||
+        key == 'golden15_prize');
     contestIds = const [];
     contestEndMs = 0;
     earlyDeadline = earlyOfferDay = earlyHats = earlyTodayDay = 0;
