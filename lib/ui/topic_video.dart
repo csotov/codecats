@@ -13,8 +13,9 @@ Future<void> maybeShowTopicVideo(BuildContext context, String levelId) async {
   final v = topicVideoFor(levelId);
   if (v == null) return;
   final p = Progress.instance;
-  if (p.talkSeen('tv_$levelId')) return;
-  p.markTalkSeen('tv_$levelId');
+  final seenKey = 'tv_v${v.version}_$levelId';
+  if (p.talkSeen(seenKey)) return;
+  p.markTalkSeen(seenKey);
   final l = L.instance;
   final m = v.seconds ~/ 60, s = v.seconds % 60;
   final yes = await showDialog<bool>(
