@@ -611,11 +611,13 @@ class _LevelScreenState extends State<LevelScreen>
       if (!mounted) return;
     }
     // New topic: the Profe explains it first, then the worked example.
-    if (!widget.examMode &&
-        !widget.bonus &&
-        !Progress.instance.of(widget.level.id).solved) {
-      await showTopicTutorial(context, widget.level.id);
-      if (!mounted) return;
+    // The video offer also runs for solved levels: its versioned once-only
+    // key decides, so a remade video is offered again when reopening.
+    if (!widget.examMode && !widget.bonus) {
+      if (!Progress.instance.of(widget.level.id).solved) {
+        await showTopicTutorial(context, widget.level.id);
+        if (!mounted) return;
+      }
       await maybeShowTopicVideo(context, widget.level.id);
       if (!mounted) return;
     }
