@@ -31,7 +31,8 @@ async function revalidate(request, cache, etags) {
     }
     const fresh = await fetch(request, {headers});
     if (fresh.status === 304 && cached) return;
-    if (fresh.ok) {
+    // The Cache API rejects partial (206) responses; pass them through.
+    if (fresh.status === 200) {
       await cache.put(request, fresh.clone());
       const tag = fresh.headers.get('etag');
       if (tag) {
@@ -55,7 +56,7 @@ self.addEventListener('fetch', (e) => {
       const cache = await caches.open(CACHE);
       try {
         const fresh = await fetch(e.request);
-        if (fresh.ok) await cache.put(e.request, fresh.clone());
+        if (fresh.status === 200) await cache.put(e.request, fresh.clone());
         return fresh;
       } catch (_) {
         const cached = await cache.match(e.request);
@@ -74,7 +75,7 @@ self.addEventListener('fetch', (e) => {
     }
     try {
       const fresh = await fetch(e.request);
-      if (fresh.ok) await cache.put(e.request, fresh.clone());
+      if (fresh.status === 200) await cache.put(e.request, fresh.clone());
       return fresh;
     } catch (_) {
       return Response.error();
