@@ -139,9 +139,12 @@ class Cloud extends ChangeNotifier {
 
   /// Record a gameplay event. Cheap: buffered and flushed every 10 s.
   void log(String type, {String? levelId, Map<String, dynamic>? data}) {
-    if (_c == null || user == null) return;
+    // Startup runs the cloud init after the first frame, so events can
+    // arrive before the client is ready: queue them anyway and let
+    // flush() stamp the user id once the session is known.
+    if (_queue.length >= 500) _queue.removeAt(0);
     _queue.add({
-      'user_id': user!.id,
+      'user_id': user?.id,
       'session_id': sessionId,
       'ts': DateTime.now().toUtc().toIso8601String(),
       'type': type,
@@ -154,7 +157,11 @@ class Cloud extends ChangeNotifier {
   bool _pruned = false;
 
   Future<void> flush() async {
-    if (_queue.isEmpty || _c == null) return;
+    if (_queue.isEmpty || _c == null || user == null) return;
+    final uid = user!.id;
+    for (final e in _queue) {
+      e['user_id'] ??= uid;
+    }
     if (!_pruned) {
       _pruned = true;
       // Code replays are kept 60 days; the per-session numbers stay.

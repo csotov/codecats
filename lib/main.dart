@@ -15,7 +15,6 @@ import 'services/tweaks.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Sfx.init();
-  await Cloud.instance.init();
   CoachStore.instance.load();
   Progress.appStart = DateTime.now();
   BlitzClock.start();
@@ -23,10 +22,15 @@ Future<void> main() async {
   Tweaks.instance.load();
   Cloud.instance.addListener(Tweaks.instance.load);
   await Progress.instance.ensureLoaded();
-  if (Cloud.instance.signedIn) unawaited(Progress.instance.linkAccount());
   await GraderPref.load();
   warmUpVoices();
   runApp(CodeCatsApp());
+  // The cloud (session restore + profile fetch) is several network
+  // round-trips; run it after the first frame so startup is instant.
+  unawaited(() async {
+    await Cloud.instance.init();
+    if (Cloud.instance.signedIn) unawaited(Progress.instance.linkAccount());
+  }());
   Sfx.menu(); // fire-and-forget; browsers may delay audio until first tap
   // A key press also counts as a user gesture for the browser.
   HardwareKeyboard.instance.addHandler((e) {
