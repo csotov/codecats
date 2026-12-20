@@ -2127,7 +2127,8 @@ class Progress extends ChangeNotifier {
     equippedBadge = '';
     hatMade = List.filled(kHatTrade.length, 0);
     bonusDay = 0;
-    mathGym.removeWhere((key, _) => key.startsWith('xmas26_'));
+    mathGym.removeWhere(
+        (key, _) => key.startsWith('xmas26_') || key == 'golden15_prize');
     contestIds = const [];
     contestEndMs = 0;
     earlyDeadline = earlyOfferDay = earlyHats = earlyTodayDay = 0;

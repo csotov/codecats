@@ -22,4 +22,13 @@ void main() {
     expect(p.claimGoldenPrize(), isFalse);
     expect(p.hats, hats + 30);
   });
+
+  test('resetting progress takes the prize caps away', () async {
+    final p = Progress.instance;
+    p.goldenCards.addAll([for (var i = 0; i < 15; i++) 'c$i']);
+    expect(p.claimGoldenPrize(), isTrue);
+    await p.reset();
+    expect(p.goldenPrizeClaimed, isFalse);
+    expect(p.hats, 0);
+  });
 }
