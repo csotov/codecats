@@ -289,8 +289,15 @@ function TapePanel({f}) {
   const s = panelIn(f, at(9) + 6);
   const seq = [0, 1, 1, 2, 3, 5, 8, 13, 21];
   const t = (f - at(10)) / fps;
-  const steps = Math.min(6, Math.max(0, Math.floor(t / 1.9)));
-  const slide = ease((t % 1.9) / .5);
+  // Box pairs highlighted in sync with the narration beats: "cero y uno",
+  // "uno y uno", "dos y tres", then the quick cascade of "un paso por
+  // cada número".
+  const TAPE_PAIRS = [[0, 1], [1, 2], [3, 4], [4, 5], [5, 6], [6, 7]];
+  const TAPE_BEATS = [0.3, 3.9, 7.5, 9.2, 10.2, 11.2];
+  const steps = TAPE_BEATS.filter(b => t >= b).length;
+  const pair = steps > 0 ? TAPE_PAIRS[steps - 1] : null;
+  const lastBeat = steps > 0 ? TAPE_BEATS[steps - 1] : 0;
+  const slide = ease((t - lastBeat) / .5);
   return <div style={{position: 'absolute', inset: 0, opacity: s}}>
     <div style={{position: 'absolute', inset: 0, background: 'rgba(11,16,38,.88)'}}/>
     <div style={{position: 'absolute', top: 40, left: 0, right: 0, textAlign: 'center'}}>
@@ -299,8 +306,8 @@ function TapePanel({f}) {
     <div style={{position: 'absolute', top: 280, left: 0, right: 0, display: 'flex',
         justifyContent: 'center', gap: 14}}>
       {seq.slice(0, 9).map((v, i) => {
-        const active = f >= at(10) && (i === steps || i === steps + 1);
-        const done = f >= at(10) && i < steps;
+        const active = pair !== null && (i === pair[0] || i === pair[1]);
+        const done = pair !== null && i < pair[0];
         return <div key={i} style={{
           width: 96, height: 96, borderRadius: 20, display: 'flex', alignItems: 'center',
           justifyContent: 'center', fontFamily: MONO, fontSize: 44, fontWeight: 900,
@@ -313,7 +320,7 @@ function TapePanel({f}) {
     </div>
     <div style={{position: 'absolute', bottom: 90, left: 0, right: 0, textAlign: 'center'}}>
       <Chip color="#4dc8ff" size={30}>
-        {f < at(10) ? 'sumás el último par, escribís, avanzás' : `paso ${steps + 1} · un paso por cada número`}
+        {f < at(10) ? 'sumás el último par, escribís, avanzás' : `paso ${Math.max(1, steps)} · un paso por cada número`}
       </Chip>
     </div>
   </div>;
