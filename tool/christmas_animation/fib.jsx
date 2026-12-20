@@ -287,8 +287,8 @@ function TapePanel({f}) {
   const s = panelIn(f, at(9) + 6);
   const seq = [0, 1, 1, 2, 3, 5, 8, 13, 21];
   const t = (f - at(10)) / fps;
-  const steps = clamp(Math.floor(t / 1.15) + 1, 0, 6);
-  const slide = ease((t % 1.15) / .5);
+  const steps = Math.min(6, Math.max(0, Math.floor(t / 1.9)));
+  const slide = ease((t % 1.9) / .5);
   return <div style={{position: 'absolute', inset: 0, opacity: s}}>
     <div style={{position: 'absolute', inset: 0, background: 'rgba(11,16,38,.88)'}}/>
     <div style={{position: 'absolute', top: 40, left: 0, right: 0, textAlign: 'center'}}>
