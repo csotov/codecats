@@ -15,21 +15,21 @@ const sin = Math.sin;
 
 // Narration timing (seconds), from the measured voice lines.
 const LINES = [
-  {at: 0.0, dur: 8.904},     // intro del Profe
-  {at: 9.254, dur: 7.008},   // colonia + regla simple
-  {at: 16.612, dur: 10.152}, // mes 1 y 2; suma de los dos anteriores
-  {at: 27.114, dur: 12.480}, // 1,1,2,3,5,8,13
-  {at: 39.944, dur: 8.160},  // f(n) = f(n-1) + f(n-2)
-  {at: 48.454, dur: 7.464},  // la función se llama a sí misma
-  {at: 56.268, dur: 7.800},  // recursión
-  {at: 64.418, dur: 9.072},  // repetidos en rojo
-  {at: 73.840, dur: 8.736},  // TLE
-  {at: 82.926, dur: 7.152},  // la cinta
-  {at: 90.428, dur: 12.960}, // paso a paso de la cinta
-  {at: 103.738, dur: 10.920},// recursión piensa, cinta corre, DP
-  {at: 115.008, dur: 5.592}, // ahora te toca
+  {at: 0.000, dur: 9.360},   // intro del Profe
+  {at: 9.710, dur: 7.368},   // colonia + regla simple
+  {at: 17.428, dur: 10.680}, // mes 1 y 2; suma de los dos anteriores
+  {at: 28.458, dur: 13.152}, // 1,1,2,3,5,8,13
+  {at: 41.960, dur: 8.592},  // f(n) = f(n-1) + f(n-2)
+  {at: 50.902, dur: 7.872},  // la función se llama a sí misma
+  {at: 59.124, dur: 8.208},  // recursión
+  {at: 67.682, dur: 9.552},  // repetidos en rojo
+  {at: 77.584, dur: 9.216},  // TLE
+  {at: 87.150, dur: 7.536},  // la cinta
+  {at: 95.036, dur: 13.656}, // paso a paso de la cinta
+  {at: 109.042, dur: 11.472},// recursión piensa, cinta corre, DP
+  {at: 120.864, dur: 5.880}, // ahora te toca
 ];
-const END = LINES[12].at + LINES[12].dur; // 120.6 s
+const END = LINES[12].at + LINES[12].dur; // 126.744 s
 const at = (i) => LINES[i].at * fps;
 
 // ------- 3D colony backdrop -------
@@ -51,7 +51,7 @@ function sky() {
 
 // Month pop moments (seconds) for colony sizes 1,1,2,3,5,8,13.
 // A month's kittens appear together, staggered by a few frames.
-const POPS = [17.2, 19.8, 27.6, 30.2, 32.8, 35.4, 37.6];
+const POPS = [18.05, 20.78, 28.97, 31.71, 34.44, 37.18, 39.55];
 const MONTH_COUNTS = [1, 1, 2, 3, 5, 8, 13];
 function monthCount(t) {
   let m = 0;
@@ -162,7 +162,7 @@ function TitleCard({f}) {
 
 function MonthHud({f}) {
   const t = f / fps;
-  if (t < 16.2 || t > at(4) / fps - .4) return null;
+  if (t < 17.0 || t > at(4) / fps - .4) return null;
   const {month, count} = monthCount(t);
   const sums = [[1, 1, 2], [1, 2, 3], [2, 3, 5], [3, 5, 8], [5, 8, 13]];
   const si = month - 3;
