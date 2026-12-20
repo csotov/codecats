@@ -1,25 +1,32 @@
 # Videos animados por tema
 
-Pipeline del video de Fibonacci v2 (`assets/video/fibonacci.mp4`, 121 s,
-1280x720). La v1 usaba manim; la v2 usa Remotion + three.js con el gatito 3D
-de las escenas navideñas y habla en primera persona como `examen_obi.mp4`.
+Pipeline del video de Fibonacci v3 (`assets/video/fibonacci.mp4`, 110 s,
+vertical 720x1280). La v1 usaba manim; la v2 usaba Remotion + three.js en
+horizontal con la voz Jorge; la v3 es vertical, con la voz Gemini **Orus**,
+sin que el narrador se presente, y dice "Fibonachi" (los carteles escriben
+"Fibonacci"). La composición `Fibonacci` (1280x720) sigue disponible.
 
 ## Pasos
 
 1. **Guion**: una línea de narración por renglón en `lines.txt`, en la voz
    del Profe (voseo, primera persona, sin tecnicismos: "efe de ene").
-2. **Voz**: POST por línea a `$CODECATS_SUPABASE_URL/functions/v1/tts` con
-   header `apikey: $CODECATS_SUPABASE_ANON_KEY` y body `{"text": ...}`;
-   guarda `n0.mp3`, `n1.mp3`, ... Mide cada duración con `ffprobe` y arma la
-   tabla de tiempos (`at` acumulado + gaps de 0.35 s).
+2. **Voz**: una sola toma con todo el guion (párrafos separados por línea
+   en blanco), `POST .../v1beta/models/gemini-3.8-flash-tts:generateContent`
+   con `GEMINI_API_KEY`, `responseModalities: ["AUDIO"]` y
+   `prebuiltVoiceConfig.voiceName: "Orus"`; devuelve PCM s16le 24 kHz mono.
+   Mandar solo el guion: si el texto lleva instrucciones ("leé con tono..."),
+   el modelo las lee en voz alta. El free tier da ~10 pedidos por día y
+   modelo, por eso una toma y no una por línea. Medí el inicio de cada línea
+   con `faster-whisper` (timestamps por palabra) + `silencedetect`, y escribí
+   la tabla `LINES` (`at`, `dur`), `POPS` y `TAPE_BEATS` con esos tiempos.
 3. **Animación**: composición Remotion en `tool/christmas_animation/fib.jsx`
    (la tabla de tiempos vive en `LINES`). Escenas 3D con `kitten()` de
    `models.js` solo donde hay colonia en pantalla; durante las escenas
    infográficas el canvas WebGL conserva su último frame (no re-renderiza),
    lo que hace el render ~4× más rápido.
 4. **Render** (en `tool/christmas_animation/`, Node 22+):
-   `npx remotion render fib.jsx Fibonacci out.mp4 --gl=angle --crf=21`
-5. **Mezcla**: `adelay` por línea + `amix` para la voz; música de
+   `npx remotion render fib.jsx FibonacciV out.mp4 --gl=angle --crf=21`
+5. **Mezcla**: la toma de voz recortada al inicio de la línea 1 + música de
    `music.py` recortada al largo con `afade`, volumen ~0.18. Al muxar,
    mapear explícito: `-map 0:v -map 1:a` (el render trae una pista de audio
    vacía que ffmpeg elegiría por defecto) y `-shortest`.

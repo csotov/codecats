@@ -16,7 +16,7 @@ class TopicVideo {
 
 const Map<String, TopicVideo> kTopicVideos = {
   'w5l6': TopicVideo('assets/video/fibonacci.mp4', 'Los gatitos de Fibonacci',
-      "Fibonacci's kittens", 127,
+      "Fibonacci's kittens", 110,
       version: 3),
 };
 
