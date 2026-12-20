@@ -289,11 +289,12 @@ function TapePanel({f}) {
   const s = panelIn(f, at(9) + 6);
   const seq = [0, 1, 1, 2, 3, 5, 8, 13, 21];
   const t = (f - at(10)) / fps;
-  // Box pairs highlighted in sync with the narration beats: "cero y uno",
-  // "uno y uno", "dos y tres", then the quick cascade of "un paso por
-  // cada número".
-  const TAPE_PAIRS = [[0, 1], [1, 2], [3, 4], [4, 5], [5, 6], [6, 7]];
-  const TAPE_BEATS = [0.3, 3.9, 7.5, 9.2, 10.2, 11.2];
+  // Every consecutive pair, so no sum is skipped: (0,1) with "cero y uno
+  // suman uno", (1,1) with "uno y uno suman dos", (2,3) lights mid-phrase
+  // of "dos y tres suman cinco", then the cascade of "un paso por cada
+  // número".
+  const TAPE_PAIRS = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]];
+  const TAPE_BEATS = [0.3, 3.9, 7.5, 8.6, 9.8, 10.8, 11.8];
   const steps = TAPE_BEATS.filter(b => t >= b).length;
   const pair = steps > 0 ? TAPE_PAIRS[steps - 1] : null;
   const lastBeat = steps > 0 ? TAPE_BEATS[steps - 1] : 0;
