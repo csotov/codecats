@@ -136,28 +136,36 @@ class Colonia(Scene):
 
         # ---- S5 recursión (35.2 - 52.5): árbol y repeticiones ------------
         t.play(FadeOut(formula), FadeOut(sub), run_time=0.8)
-        pos = {
-            5: [0, 1.9, 0],
-            4: [-2.2, 0.7, 0], 3: [2.2, 0.7, 0],
-            33: [0.9, -0.5, 0], 2: [3.5, -0.5, 0],
-            32: [-3.5, -0.5, 0], 22: [-0.9, -0.5, 0],
-            1: [-2.2, -1.7, 0], 0: [-3.5, -1.7, 0],
-            11: [1.6, -1.7, 0], 21: [3.5, -1.7, 0],
-        }
-        names = {5: "f(5)", 4: "f(4)", 3: "f(3)", 33: "f(3)", 2: "f(2)",
-                 32: "f(2)", 22: "f(2)", 1: "f(1)", 0: "f(0)", 11: "f(1)",
-                 21: "f(2)"}
+        # Árbol real de f(5): cada nodo llama a f(n-1) y f(n-2).
+        spec = [
+            ('5', 'f(5)', 0.0, 1.9, None),
+            ('4', 'f(4)', -3.0, 0.7, '5'),
+            ('3a', 'f(3)', 3.0, 0.7, '5'),
+            ('3b', 'f(3)', -4.8, -0.5, '4'),
+            ('2a', 'f(2)', -1.7, -0.5, '4'),
+            ('2b', 'f(2)', 1.6, -0.5, '3a'),
+            ('1a', 'f(1)', 4.4, -0.5, '3a'),
+            ('2c', 'f(2)', -5.7, -1.7, '3b'),
+            ('1b', 'f(1)', -3.9, -1.7, '3b'),
+            ('1c', 'f(1)', -2.6, -1.7, '2a'),
+            ('0a', 'f(0)', -0.8, -1.7, '2a'),
+            ('1d', 'f(1)', 0.9, -1.7, '2b'),
+            ('0b', 'f(0)', 2.5, -1.7, '2b'),
+        ]
+        pos = {k: [x, y, 0] for k, _, x, y, _ in spec}
         nodes = {}
         edges = []
-
-        def add(k, parent=None, rt=0.7):
-            n = Text(names[k], font=MONO, font_size=34, color=WHITE)
+        first = True
+        for k, name, x, y, parent in spec:
+            n = Text(name, font=MONO, font_size=34, color=WHITE)
             n.move_to(pos[k])
             circ = Circle(radius=0.52, stroke_color=CYAN, stroke_width=3,
                           fill_color=BG, fill_opacity=1)
             circ.move_to(pos[k])
             g = VGroup(circ, n)
             nodes[k] = g
+            rt = 0.9 if first else 0.65
+            first = False
             if parent is not None:
                 e = Line(pos[parent], pos[k], stroke_color=WHITE,
                          stroke_width=2)
@@ -165,14 +173,8 @@ class Colonia(Scene):
                 t.play(FadeIn(g, scale=0.5), Write(e), run_time=rt)
             else:
                 t.play(FadeIn(g, scale=0.5), run_time=rt)
-
-        add(5, rt=0.9)
-        for k, p in [(4, 5), (3, 5), (32, 4), (22, 4), (1, 32), (0, 32),
-                     (11, 33), (21, 33), (33, 3), (2, 3)]:
-            add(k, p, rt=0.65)
-        # Los repetidos brillan en rojo.
-        dup = [33, 32, 22, 21, 2]
-        for k in dup:
+        # Los repetidos brillan en rojo: f(3) sale 2 veces, f(2) tres.
+        for k in ['3b', '2a', '2b', '2c']:
             t.play(Indicate(nodes[k], color=RED, scale_factor=1.35),
                    run_time=0.55)
         warn = Text("¡se calcula lo mismo\nmuchas veces!", font=MONO,
