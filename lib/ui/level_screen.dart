@@ -1,9 +1,12 @@
 import '../data/expert_solutions.dart';
 import '../data/math_terms.dart';
 import '../data/topic_tutorials.dart';
+import '../data/topic_videos.dart';
 import '../data/worked_examples.dart';
 import 'expert_screen.dart';
 import 'mode_intro.dart';
+import 'topic_video.dart';
+
 import 'hat_celebration.dart';
 import '../data/problem_texts.dart';
 import '../data/ref_solutions.dart';
@@ -612,6 +615,8 @@ class _LevelScreenState extends State<LevelScreen>
         !widget.bonus &&
         !Progress.instance.of(widget.level.id).solved) {
       await showTopicTutorial(context, widget.level.id);
+      if (!mounted) return;
+      await maybeShowTopicVideo(context, widget.level.id);
       if (!mounted) return;
     }
     if (_autoExample case final ex?) {
@@ -1710,9 +1715,9 @@ class _LevelScreenState extends State<LevelScreen>
                         lv.id.startsWith('claw')
                             ? '🕹️ ${l.pick('Garra · Problema legendario', 'Claw · Legendary problem')}'
                             : isChristmasLevel(lv.id)
-                            ? '🎄 ${l.pick('Navidad', 'Christmas')} · ${lv.boss ? l.t('boss') : '${l.t('level')} ${kChristmasLevels.indexWhere((e) => e.id == lv.id) + 1}'}'
-                            : '${l.t('world')} ${w == null ? '' : kWorlds.indexOf(w) + 1}'
-                                ' · ${lv.boss ? l.t('boss') : '${l.t('level')} ${levelIndexInWorld(lv) + 1}'}',
+                                ? '🎄 ${l.pick('Navidad', 'Christmas')} · ${lv.boss ? l.t('boss') : '${l.t('level')} ${kChristmasLevels.indexWhere((e) => e.id == lv.id) + 1}'}'
+                                : '${l.t('world')} ${w == null ? '' : kWorlds.indexOf(w) + 1}'
+                                    ' · ${lv.boss ? l.t('boss') : '${l.t('level')} ${levelIndexInWorld(lv) + 1}'}',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -1730,6 +1735,13 @@ class _LevelScreenState extends State<LevelScreen>
               ],
             ),
             actions: [
+              if (topicVideoFor(lv.id) != null && !widget.examMode)
+                IconButton(
+                  tooltip:
+                      l.pick('Ver el video del tema', 'Watch the topic video'),
+                  icon: const Text('🎬', style: TextStyle(fontSize: 20)),
+                  onPressed: () => watchTopicVideo(context, lv.id),
+                ),
               if (topicTutorialFor(lv.id) != null && !widget.examMode)
                 IconButton(
                   tooltip: l.pick(
