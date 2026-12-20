@@ -14,8 +14,15 @@ import 'services/tweaks.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The cloud (session restore + profile fetch) is several network
+  // round-trips: start it at once, in parallel with the local loads, so
+  // the first frame never waits for it yet account linking still lands
+  // before the player can open a level.
+  unawaited(() async {
+    await Cloud.instance.init();
+    if (Cloud.instance.signedIn) unawaited(Progress.instance.linkAccount());
+  }());
   await Sfx.init();
-  await Cloud.instance.init();
   CoachStore.instance.load();
   Progress.appStart = DateTime.now();
   BlitzClock.start();
@@ -23,7 +30,6 @@ Future<void> main() async {
   Tweaks.instance.load();
   Cloud.instance.addListener(Tweaks.instance.load);
   await Progress.instance.ensureLoaded();
-  if (Cloud.instance.signedIn) unawaited(Progress.instance.linkAccount());
   await GraderPref.load();
   warmUpVoices();
   runApp(CodeCatsApp());

@@ -66,6 +66,11 @@
     {{flutter_build_config}}
     {{flutter_service_worker_version}}
 
+    // Cache the game for near-instant repeat visits; fire-and-forget so
+    // it never delays the first paint.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
     window.addEventListener('load', function () {
       var splash = document.getElementById('splash');
       _flutter.loader.load({

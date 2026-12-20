@@ -140,6 +140,7 @@ class Cloud extends ChangeNotifier {
   /// Record a gameplay event. Cheap: buffered and flushed every 10 s.
   void log(String type, {String? levelId, Map<String, dynamic>? data}) {
     if (_c == null || user == null) return;
+    if (_queue.length >= 500) _queue.removeAt(0);
     _queue.add({
       'user_id': user!.id,
       'session_id': sessionId,
