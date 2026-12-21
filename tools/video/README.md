@@ -1,10 +1,11 @@
 # Videos animados por tema
 
-Pipeline del video de Fibonacci v3 (`assets/video/fibonacci.mp4`, 110 s,
+Pipeline del video de Fibonacci v4 (`assets/video/fibonacci.mp4`, 122 s,
 vertical 720x1280). La v1 usaba manim; la v2 usaba Remotion + three.js en
 horizontal con la voz Jorge; la v3 es vertical, con la voz Gemini **Orus**,
 sin que el narrador se presente, y dice "Fibonachi" (los carteles escriben
-"Fibonacci"). La composición `Fibonacci` (1280x720) sigue disponible.
+"Fibonacci"). La v4 dice todas las sumas de la cinta y pronuncia "ll" e "y"
+como "y", no "sh". La composición `Fibonacci` (1280x720) sigue disponible.
 
 ## Pasos
 
@@ -19,6 +20,12 @@ sin que el narrador se presente, y dice "Fibonachi" (los carteles escriben
    modelo, por eso una toma y no una por línea. Medí el inicio de cada línea
    con `faster-whisper` (timestamps por palabra) + `silencedetect`, y escribí
    la tabla `LINES` (`at`, `dur`), `POPS` y `TAPE_BEATS` con esos tiempos.
+   **Acento**: no pedir acento rioplatense; con ese pedido Orus dice "shama"
+   por "llama" y "ashuda" por "ayuda". Una toma sin instrucciones lo
+   pronuncia bien. Para revisar, transcribí a fonemas con
+   `facebook/wav2vec2-xlsr-53-espeak-cv-ft`: no debe aparecer `ʃ`. Para
+   corregir una línea, generala sola, ajustá su volumen al de la toma y
+   reemplazala conservando las pausas entre líneas.
 3. **Animación**: composición Remotion en `tool/christmas_animation/fib.jsx`
    (la tabla de tiempos vive en `LINES`). Escenas 3D con `kitten()` de
    `models.js` solo donde hay colonia en pantalla; durante las escenas

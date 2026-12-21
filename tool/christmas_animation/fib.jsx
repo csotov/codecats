@@ -18,10 +18,10 @@ const ease = (t) => (t = clamp(t)) * t * (3 - 2 * t);
 const sin = Math.sin;
 
 // Narration timing (seconds): where each line starts and how long it is
-// spoken, measured on the single continuous voice take (narracion.wav).
+// spoken, measured on the edited voice track (narracion.wav).
 const LINES = [[0.30, 5.70], [7.45, 5.62], [13.57, 8.20], [22.69, 12.45],
-  [36.57, 8.30], [45.81, 6.87], [53.53, 6.13], [61.11, 7.55], [69.81, 8.00],
-  [78.89, 5.69], [85.23, 9.43], [95.71, 7.77], [104.77, 4.39]]
+  [36.57, 8.30], [45.81, 6.92], [53.58, 7.06], [62.09, 7.00], [70.24, 8.06],
+  [79.38, 5.69], [85.62, 17.80], [104.52, 10.36], [116.17, 4.39]]
   .map(([at, dur]) => ({at, dur}));
 const END = LINES[12].at + LINES[12].dur + 1.2;
 // A moment inside line i, as a fraction of how long that line is spoken.
@@ -329,7 +329,7 @@ function TapePanel({f}) {
   // número".
   const TAPE_PAIRS = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]];
   // Seconds into line 10 where each pair lights up, on the spoken sums.
-  const TAPE_BEATS = [0.1, 3.02, 4.96, 6.10, 8.2, 8.76, 9.36];
+  const TAPE_BEATS = [0.05, 2.46, 4.55, 6.70, 9.18, 11.51, 13.92];
   const steps = TAPE_BEATS.filter(b => t >= b).length;
   const pair = steps > 0 ? TAPE_PAIRS[steps - 1] : null;
   const lastBeat = steps > 0 ? TAPE_BEATS[steps - 1] : 0;
