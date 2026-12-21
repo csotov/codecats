@@ -362,6 +362,7 @@ class _MapScreenState extends State<MapScreen> {
             }
           });
         }
+        const stickerHeight = 128.0;
         return Scaffold(
           floatingActionButton: Semantics(
             button: true,
@@ -379,11 +380,11 @@ class _MapScreenState extends State<MapScreen> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    const ClawCatSticker(height: 128),
+                    const ClawCatSticker(height: stickerHeight),
                     if (progress.clawPullsLeft > 0)
                       Positioned(
-                        top: -5,
-                        right: -5,
+                        top: stickerHeight * 0.18 - 6,
+                        right: -6,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 5, vertical: 3),
