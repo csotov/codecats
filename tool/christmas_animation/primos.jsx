@@ -88,8 +88,8 @@ function RectPanel({f}) {
 
 // 7 treats: failed rows leave one loose.
 function SevenPanel({f}) {
-  if (f < 23.5 * fps || f > at(3)) return null;
-  const s = panelIn(f, 23.5 * fps);
+  if (f < at(2) + fps || f > at(3)) return null;
+  const s = panelIn(f, at(2) + fps);
   const t = f / fps;
   const tries = [
     {at: 15.72, rows: 2, cols: 3, loose: 1, label: '2 filas completas… sobra 1'},
@@ -209,7 +209,7 @@ function TrickPanel({f}) {
 
 // Why sqrt: divisors come in pairs.
 function PairsPanel({f}) {
-  if (f < at(6) + fps || f > at(7) - fps) return null;
+  if (f < at(6) + fps || f > at(8) - fps) return null;
   const s = panelIn(f, at(6) + 4);
   const t = f / fps;
   const hi = ease((t - 69.2) / .4);
@@ -236,7 +236,7 @@ function PairsPanel({f}) {
 
 // 91 and 97 test grids.
 function TestPanel({f}) {
-  if (f < at(7) || f > at(9) + 2) return null;
+  if (f < at(7) || f > at(10) - fps) return null;
   const s = panelIn(f, at(7) + 2);
   const t = f / fps;
   const rows = [
@@ -305,7 +305,7 @@ function TestPanel({f}) {
 }
 
 function CodePanel({f}) {
-  if (f < at(9) + fps || f > at(10) + 4) return null;
+  if (f < at(10) || f > at(11) + 6) return null;
   const s = panelIn(f, at(9) + 4);
   return <div style={{position: 'absolute', inset: 0, opacity: s}}>
     <Dim/>
@@ -326,7 +326,7 @@ function CodePanel({f}) {
 
 // Edge cases: 0 and 1 are not prime, 2 is the only even prime.
 function EdgePanel({f}) {
-  if (f < at(10) || f > at(11) + 6) return null;
+  if (f < at(11) + 6 || f > at(12) - 20) return null;
   const s = panelIn(f, at(10) + 4);
   const t = f / fps;
   const cards = [
@@ -359,6 +359,13 @@ function EdgePanel({f}) {
     {note > 0 && <div style={{position: 'absolute', bottom: 320, left: 0, right: 0,
         textAlign: 'center', opacity: note}}>
       <Chip size={30}>el 2 es el único primo par de todos</Chip>
+    </div>}
+    {note > 0 && <div style={{position: 'absolute', bottom: 420, left: 60, right: 60,
+        opacity: note, background: 'rgba(28,42,82,.95)', borderRadius: 20,
+        padding: '18px 26px', border: '4px solid #ffd86b', fontFamily: MONO,
+        fontSize: 30, fontWeight: 800, color: '#fff6ff', textAlign: 'center'}}>
+      en el código: <span style={{color: '#ff6b9a'}}>if</span> (n &lt; 2){' '}
+      <span style={{color: '#ffd86b'}}>no es primo</span>
     </div>}
   </div>;
 }
