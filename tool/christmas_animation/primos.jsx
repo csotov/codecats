@@ -236,7 +236,7 @@ function PairsPanel({f}) {
 
 // 91 and 97 test grids.
 function TestPanel({f}) {
-  if (f < at(7) || f > at(10) - fps) return null;
+  if (f < at(8) || f > at(10) - fps) return null;
   const s = panelIn(f, at(7) + 2);
   const t = f / fps;
   const rows = [
