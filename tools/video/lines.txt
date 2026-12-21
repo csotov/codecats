@@ -8,6 +8,6 @@ Eso se llama recursión. Pensarla es fácil. Pero mirá lo que pasa cuando la co
 Efe de tres se calcula acá... y acá otra vez. Con ene chiquito no se nota. Pero cada llamada abre dos más.
 Con ene igual a cuarenta, son más de cien millones de llamadas. La compu se cuelga, y el juez dice: tiempo agotado.
 Hay una versión rapidísima: una cinta. Solo guardás los últimos dos números y avanzás.
-Cero y uno suman uno. Avanzás. Uno y uno suman dos. Avanzás. Dos y tres suman cinco. Un paso por cada número.
+Cero y uno suman uno. Uno y uno suman dos. Uno y dos suman tres. Dos y tres suman cinco. Tres y cinco suman ocho. Cinco y ocho suman trece. Ocho y trece suman veintiuno. Un paso por cada número.
 La recursión te ayuda a pensar la idea. La cinta la hace correr rápido. Más adelante vas a aprender programación dinámica, que junta las dos.
 Ahora te toca a vos: programá la colonia, y hacé rugir a esos michis.

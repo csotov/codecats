@@ -18,10 +18,10 @@ const ease = (t) => (t = clamp(t)) * t * (3 - 2 * t);
 const sin = Math.sin;
 
 // Narration timing (seconds): where each line starts and how long it is
-// spoken, measured on the single continuous voice take (narracion.wav).
-const LINES = [[0.30, 5.70], [7.45, 5.62], [13.57, 8.20], [22.69, 12.45],
-  [36.57, 8.30], [45.81, 6.87], [53.53, 6.13], [61.11, 7.55], [69.81, 8.00],
-  [78.89, 5.69], [85.23, 9.43], [95.71, 7.77], [104.77, 4.39]]
+// spoken, measured on the edited voice track (narracion.wav).
+const LINES = [[0.30, 4.92], [6.02, 5.38], [12.26, 7.34], [19.24, 10.84],
+  [30.78, 7.18], [39.26, 6.18], [45.08, 6.42], [52.58, 7.14], [60.76, 7.06],
+  [68.88, 5.68], [75.42, 15.18], [91.46, 8.68], [101.02, 4.00]]
   .map(([at, dur]) => ({at, dur}));
 const END = LINES[12].at + LINES[12].dur + 1.2;
 // A moment inside line i, as a fraction of how long that line is spoken.
@@ -50,7 +50,7 @@ function sky() {
 // Month pop moments (seconds) for colony sizes 1,1,2,3,5,8,13.
 // A month's kittens appear together, staggered by a few frames.
 // Each month's kittens pop in on the word that names it.
-const POPS = [15.35, 17.53, 25.35, 26.33, 27.39, 28.45, 29.35];
+const POPS = [13.55, 15.31, 22.89, 23.55, 24.29, 25.01, 25.79];
 const MONTH_COUNTS = [1, 1, 2, 3, 5, 8, 13];
 function monthCount(t) {
   let m = 0;
@@ -329,7 +329,7 @@ function TapePanel({f}) {
   // número".
   const TAPE_PAIRS = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]];
   // Seconds into line 10 where each pair lights up, on the spoken sums.
-  const TAPE_BEATS = [0.1, 3.02, 4.96, 6.10, 8.2, 8.76, 9.36];
+  const TAPE_BEATS = [0.00, 2.00, 3.95, 5.84, 7.81, 9.68, 11.44];
   const steps = TAPE_BEATS.filter(b => t >= b).length;
   const pair = steps > 0 ? TAPE_PAIRS[steps - 1] : null;
   const lastBeat = steps > 0 ? TAPE_BEATS[steps - 1] : 0;
