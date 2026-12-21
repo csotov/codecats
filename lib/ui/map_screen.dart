@@ -29,6 +29,7 @@ import 'dashboard.dart';
 import 'departamental_screen.dart';
 import 'christmas_screen.dart';
 import 'claw_screen.dart';
+import 'claw_sticker.dart';
 import 'christmas_hunt.dart';
 import 'golden_card.dart';
 import 'hat_celebration.dart';
@@ -362,6 +363,49 @@ class _MapScreenState extends State<MapScreen> {
           });
         }
         return Scaffold(
+          floatingActionButton: Semantics(
+            button: true,
+            label: l.pick('La garra de Miaurício', "Miaurício's claw"),
+            child: Tooltip(
+              message: l.pick('La garra de Miaurício', "Miaurício's claw"),
+              child: GestureDetector(
+                key: const ValueKey('claw-sticker'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () async {
+                  await Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const ClawScreen()));
+                  if (mounted) setState(() {});
+                },
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const ClawCatSticker(height: 128),
+                    if (progress.clawPullsLeft > 0)
+                      Positioned(
+                        top: -5,
+                        right: -5,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF4D6D),
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: Text(
+                            '${progress.clawPullsLeft}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           appBar: AppBar(
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -471,7 +515,7 @@ class _MapScreenState extends State<MapScreen> {
             controller: _scroll,
             child: ListView(
               controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 150),
               children: [
                 NotebookNotice(onOpen: _openNotebook),
                 if (progress.pendingCatNotices.any(_alreadyOffered))

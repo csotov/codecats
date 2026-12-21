@@ -20,7 +20,12 @@ void main() {
     final hats = p.hats;
 
     Future<void> enterMap() async {
-      await tester.pumpWidget(const MaterialApp(home: MapScreen()));
+      await tester.pumpWidget(MaterialApp(
+          builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: child!,
+              ),
+          home: const MapScreen()));
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
     }

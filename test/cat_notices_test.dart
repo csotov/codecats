@@ -58,7 +58,12 @@ void main() {
     p.markTalkSeen(DepartamentalTalk.id);
     p.markSeen('rich');
     p.awardBadges(kGoalBadges.map((b) => b.id));
-    await tester.pumpWidget(const MaterialApp(home: MapScreen()));
+    await tester.pumpWidget(MaterialApp(
+        builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!,
+            ),
+        home: const MapScreen()));
     Future<void> settle() async {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));

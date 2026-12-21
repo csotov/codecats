@@ -10,6 +10,7 @@ import '../services/claw.dart';
 import '../services/cloud.dart';
 import '../services/progress.dart';
 import '../services/sfx.dart';
+import 'claw_sticker.dart';
 import 'level_intro.dart';
 
 const _kInk = Color(0xFF12091C);
@@ -29,44 +30,6 @@ const _kCatSprite = [
   '..ffffffff..',
 ];
 
-const _kPawSprite = [
-  '...ffff...',
-  '...ffff...',
-  '...ffff...',
-  '.ffffffff.',
-  'ffnffffnff',
-  'ffnfnnfnff',
-  '.fffnnfff.',
-  '..f.ff.f..',
-];
-
-class _PixelPainter extends CustomPainter {
-  _PixelPainter(this.rows, this.colors);
-  final List<String> rows;
-  final Map<String, Color> colors;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final px =
-        math.min(size.width / rows.first.length, size.height / rows.length);
-    final dx = (size.width - px * rows.first.length) / 2;
-    final paint = Paint()..isAntiAlias = false;
-    for (var y = 0; y < rows.length; y++) {
-      for (var x = 0; x < rows[y].length; x++) {
-        final c = colors[rows[y][x]];
-        if (c == null) continue;
-        paint.color = c;
-        canvas.drawRect(
-            Rect.fromLTWH(dx + x * px, y * px, px + 0.5, px + 0.5), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PixelPainter old) =>
-      old.rows != rows || old.colors != colors;
-}
-
 /// An 8-bit cat; a dark silhouette until it is [owned].
 class PixelCat extends StatelessWidget {
   const PixelCat(this.cat, {super.key, this.size = 48, this.owned = true});
@@ -79,7 +42,7 @@ class PixelCat extends StatelessWidget {
     const shade = Color(0xFF3A2A5C);
     return CustomPaint(
       size: Size(size, size * _kCatSprite.length / _kCatSprite.first.length),
-      painter: _PixelPainter(
+      painter: PixelPainter(
           _kCatSprite,
           owned
               ? {
@@ -117,7 +80,7 @@ class _ClawScreenState extends State<ClawScreen>
     with SingleTickerProviderStateMixin {
   late final math.Random _rnd = widget.rnd ?? math.Random();
   late final AnimationController _paw = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 500));
+      vsync: this, duration: const Duration(milliseconds: 1400));
   Timer? _spin;
   List<String> _reels = const ['for', 'if', 'cout'];
   int _stopped = 3;
@@ -181,7 +144,6 @@ class _ClawScreenState extends State<ClawScreen>
       });
       await done.future;
       if (!mounted) return;
-      _paw.reverse();
     }
     setState(() => _last = r);
     if (r.kind == ClawKind.triple) {
@@ -394,23 +356,7 @@ class _ClawScreenState extends State<ClawScreen>
       decoration: BoxDecoration(
           color: _kCabinet, border: Border.all(color: _kGold, width: 4)),
       child: Column(children: [
-        SizedBox(
-          height: 74,
-          child: AnimatedBuilder(
-            animation: _paw,
-            builder: (_, __) => Align(
-              alignment:
-                  Alignment(0, -1 + 2 * Curves.easeIn.transform(_paw.value)),
-              child: CustomPaint(
-                size: const Size(50, 40),
-                painter: _PixelPainter(_kPawSprite, const {
-                  'f': Color(0xFFFF9F4D),
-                  'n': Color(0xFFFF8FB1),
-                }),
-              ),
-            ),
-          ),
-        ),
+        Center(child: ClawCatSticker(height: 190, drop: _paw)),
         Row(children: [
           for (var i = 0; i < 3; i++)
             Expanded(
