@@ -21,7 +21,7 @@ const sin = Math.sin;
 // spoken, measured on the edited voice track (narracion.wav).
 const LINES = [[0.30, 5.70], [7.45, 5.62], [13.57, 8.20], [22.69, 12.45],
   [36.57, 8.30], [45.81, 6.92], [53.58, 7.06], [62.09, 7.00], [70.24, 8.06],
-  [79.38, 5.69], [85.62, 18.06], [104.78, 10.36], [116.43, 4.39]]
+  [79.38, 5.69], [85.62, 17.80], [104.59, 10.36], [116.24, 4.39]]
   .map(([at, dur]) => ({at, dur}));
 const END = LINES[12].at + LINES[12].dur + 1.2;
 // A moment inside line i, as a fraction of how long that line is spoken.
