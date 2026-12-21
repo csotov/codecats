@@ -1,4 +1,4 @@
-¡Hola! Soy el Profe Miaurício. Hoy te cuento el problema de los gatitos de Fibonacci, que vas a programar ahora.
+¡Hola! Hoy te cuento el problema de los gatitos de Fibonachi, que vas a programar ahora.
 Imaginá una colonia de gatos. Cada mes nacen michis nuevos, con una regla muy simple.
 El primer mes hay un gato. El segundo mes, también uno. Y desde ahí, cada mes es la suma de los dos meses anteriores.
 Mirá: uno, uno, dos, tres, cinco, ocho, trece. Dos más tres da cinco. Tres más cinco da ocho. ¿Ves el truco?

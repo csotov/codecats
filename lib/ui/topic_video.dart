@@ -61,7 +61,46 @@ Future<void> watchTopicVideo(BuildContext context, String levelId) async {
           builder: (_) => TopicVideoScreen(levelId: levelId, video: v)));
 }
 
-/// Fullscreen horizontal player; reports how much was watched.
+bool showRotateHint(double aspectRatio, Orientation orientation) =>
+    aspectRatio > 1 && orientation == Orientation.portrait;
+
+class TopicVideoLayout extends StatelessWidget {
+  const TopicVideoLayout({
+    super.key,
+    required this.aspectRatio,
+    required this.orientation,
+    required this.video,
+    required this.rotateHint,
+    required this.progress,
+  });
+
+  final double aspectRatio;
+  final Orientation orientation;
+  final Widget video;
+  final Widget rotateHint;
+  final Widget progress;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: AspectRatio(
+              aspectRatio: aspectRatio,
+              child: video,
+            ),
+          ),
+          if (showRotateHint(aspectRatio, orientation))
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: rotateHint,
+            ),
+          progress,
+        ],
+      );
+}
+
+/// Fullscreen player; reports how much was watched.
 class TopicVideoScreen extends StatefulWidget {
   const TopicVideoScreen(
       {super.key, required this.levelId, required this.video});
@@ -143,32 +182,24 @@ class _TopicVideoScreenState extends State<TopicVideoScreen> {
                 )
               : !_ready
                   ? const CircularProgressIndicator()
-                  : Column(mainAxisSize: MainAxisSize.min, children: [
-                      Flexible(
-                        child: AspectRatio(
-                          aspectRatio: v.aspectRatio,
-                          child: GestureDetector(
-                            onTap: () =>
-                                _vc.value.isPlaying ? _vc.pause() : _vc.play(),
-                            child: VideoPlayer(_vc),
-                          ),
-                        ),
+                  : TopicVideoLayout(
+                      aspectRatio: v.aspectRatio,
+                      orientation: MediaQuery.orientationOf(context),
+                      video: GestureDetector(
+                        onTap: () =>
+                            _vc.value.isPlaying ? _vc.pause() : _vc.play(),
+                        child: VideoPlayer(_vc),
                       ),
-                      if (MediaQuery.orientationOf(context) ==
-                          Orientation.portrait)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                              l.pick('📱 Girá el celular para verlo grande',
-                                  '📱 Rotate your phone to watch it big'),
-                              style: const TextStyle(color: Colors.white70)),
-                        ),
-                      VideoProgressIndicator(_vc,
+                      rotateHint: Text(
+                          l.pick('📱 Girá el celular para verlo grande',
+                              '📱 Rotate your phone to watch it big'),
+                          style: const TextStyle(color: Colors.white70)),
+                      progress: VideoProgressIndicator(_vc,
                           allowScrubbing: true,
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           colors: const VideoProgressColors(
                               playedColor: AppTheme.accent)),
-                    ]),
+                    ),
         ),
       ),
     );
