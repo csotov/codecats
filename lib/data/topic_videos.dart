@@ -18,6 +18,10 @@ const Map<String, TopicVideo> kTopicVideos = {
   'w5l6': TopicVideo('assets/video/fibonacci.mp4', 'Los gatitos de Fibonacci',
       "Fibonacci's kittens", 106,
       version: 4),
+  'w5l7': TopicVideo('assets/video/euclides.mp4', 'El reparto del atún',
+      'The fair tuna split', 104),
+  'w5l8': TopicVideo('assets/video/primos.mp4', 'Los primos y las filas de atún',
+      'Primes and rows of treats', 123),
 };
 
 TopicVideo? topicVideoFor(String levelId) => kTopicVideos[levelId];

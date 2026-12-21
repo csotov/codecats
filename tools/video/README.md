@@ -47,3 +47,22 @@ como "y", no "sh", con una sola toma de
 
 `fib.py` era la escena manim de la v1 (ya no se usa). `music.py` sigue
 generando la cama musical.
+
+## Euclides y primos (2026-12-21)
+
+Mismo pipeline, ya sin nada propio del juego (sirven para redes): vertical,
+voz Orus, una toma por video, cierre "Ahora te toca a vos".
+
+- Guiones: `tools/video/euclides/lines.txt` y `tools/video/primos/lines.txt`.
+- Composiciones: `tool/christmas_animation/euclides.jsx` (id `EuclidesV`) y
+  `primos.jsx` (id `PrimosV`); el fondo de gatitos y los paneles compartidos
+  viven en `scene.jsx` y `dom.jsx`.
+- La cinta de Euclides dice las divisiones completas (48 entre 36 da 1 y
+  sobran 12; 36 entre 12 da 3 y sobra 0) y cada renglón aparece cuando la
+  voz lo dice; la escena del 91 en primos nombra cada divisor probado.
+- La voz de Gemini a veces deja un chasquido y un zumbido grave después de
+  la última palabra (rafagas de -5 dB y ruido de -25 dB). Cortar ~0.5 s
+  después del final de la última palabra de whisper antes de mezclar, con
+  un `afade` de 80 ms.
+- Tras despertar la VM, `--gl=angle` puede fallar con "BindToCurrentSequence
+  failed"; renderizar sin ese flag (usa swiftshader) funciona igual.
