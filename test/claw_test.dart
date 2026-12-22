@@ -220,7 +220,9 @@ void main() {
           await tester.pump();
         }
         await tester.tap(find.byType(FilledButton).last);
-        await tester.pumpAndSettle();
+        for (var k = 0; k < 10; k++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
       expect(find.byKey(const ValueKey('claw-result')), findsOneWidget);
     }
