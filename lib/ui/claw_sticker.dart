@@ -3,34 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-const _openClaw = [
-  '......c......',
-  '....ggggg....',
-  '...gGGGGGg...',
-  '...ggggggg...',
-  '..g.......g..',
-  '.g.........g.',
-  'g...........g',
-  'gg.........gg',
-];
-
-const _closedClaw = [
-  '......c......',
-  '....ggggg....',
-  '...gGGGGGg...',
-  '...ggggggg...',
-  '....g...g....',
-  '....g...g....',
-  '.....g.g.....',
-  '.....ggg.....',
-];
-
-const _clawColors = {
-  'c': Color(0xFF3A3F55),
-  'g': Color(0xFFC9D1E0),
-  'G': Color(0xFFFF4D6D),
-};
-
 class PixelPainter extends CustomPainter {
   PixelPainter(this.rows, this.colors);
   final List<String> rows;
@@ -58,39 +30,45 @@ class PixelPainter extends CustomPainter {
       old.rows != rows || old.colors != colors;
 }
 
-class _CablePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..color = _clawColors['c']!
-        ..isAntiAlias = false,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_CablePainter old) => false;
-}
-
+/// The slot-machine cat. Its arm waves like a maneki-neko: drag the paw
+/// down (or tap it) to pull, then it springs back up. The belly window
+/// fractions below locate the white reel screen inside the sprite so the
+/// game can overlay live reels on it.
 class ClawCatSticker extends StatefulWidget {
-  const ClawCatSticker({super.key, required this.height, this.drop});
+  const ClawCatSticker(
+      {super.key, required this.height, this.drop, this.onPull});
+
+  static const aspect = 348 / 423;
+
+  /// White belly window inside the sprite, as fractions of the image.
+  static const bellyLeft = 0.092;
+  static const bellyTop = 0.545;
+  static const bellyWidth = 0.668;
+  static const bellyHeight = 0.2;
 
   final double height;
+
+  /// Drives the wave during a pull (0 → 1 in ~1.4 s).
   final Animation<double>? drop;
+
+  /// When set, the paw can be dragged or tapped to start a pull.
+  final VoidCallback? onPull;
 
   @override
   State<ClawCatSticker> createState() => _ClawCatStickerState();
 }
 
 class _ClawCatStickerState extends State<ClawCatSticker>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _duration = Duration(milliseconds: 1400);
   static const _idleInterval = Duration(seconds: 4);
+  static const _maxAngle = 1.35;
 
   AnimationController? _idle;
+  AnimationController? _spring;
   Timer? _timer;
   bool _idleEnabled = false;
+  double? _drag;
 
   @override
   void didChangeDependencies() {
@@ -131,79 +109,133 @@ class _ClawCatStickerState extends State<ClawCatSticker>
   void dispose() {
     _timer?.cancel();
     _idle?.dispose();
+    _spring?.dispose();
     super.dispose();
+  }
+
+  double _wave(double v) => switch (v.clamp(0.0, 1.0)) {
+        <= 0 => 0.0,
+        < 0.3 => _maxAngle * Curves.easeIn.transform(v / 0.3),
+        <= 0.5 => _maxAngle,
+        < 1 =>
+          _maxAngle * (1 - Curves.elasticOut.transform((v - 0.5) / 0.5)),
+        _ => 0.0,
+      };
+
+  void _dragUpdate(DragUpdateDetails d) {
+    setState(() {
+      _drag = ((_drag ?? 0) + d.primaryDelta! / 110).clamp(0.0, 1.0);
+    });
+  }
+
+  void _dragEnd(DragEndDetails d) {
+    final p = _drag ?? 0;
+    if (p > 0.55) {
+      setState(() => _drag = null);
+      widget.onPull?.call();
+    } else {
+      _spring?.dispose();
+      final spring = _spring = AnimationController(
+          vsync: this, duration: const Duration(milliseconds: 350));
+      spring.addListener(() {
+        if (mounted) setState(() {});
+      });
+      spring.forward(from: 0).whenComplete(() {
+        if (mounted) setState(() => _drag = null);
+      });
+    }
+  }
+
+  double _angle(double dropValue) {
+    final drag = _drag;
+    if (drag != null) {
+      final spring = _spring;
+      if (spring != null && spring.isAnimating) {
+        return drag *
+            _maxAngle *
+            (1 - Curves.elasticOut.transform(spring.value));
+      }
+      return drag * _maxAngle;
+    }
+    return _wave(dropValue);
   }
 
   @override
   Widget build(BuildContext context) {
     final drop = widget.drop;
+    final width = widget.height * ClawCatSticker.aspect;
+    Widget child;
     if (drop != null) {
-      return AnimatedBuilder(
+      child = AnimatedBuilder(
         animation: drop,
-        builder: (_, __) => _layout(drop.value),
+        builder: (_, __) => _layout(width, _angle(drop.value)),
+      );
+    } else {
+      final idle = _idle;
+      if (!_idleEnabled || idle == null) {
+        child = _layout(width, _angle(0));
+      } else {
+        child = AnimatedBuilder(
+          animation: idle,
+          builder: (_, __) => _layout(width, _angle(idle.value)),
+        );
+      }
+    }
+    if (widget.onPull != null) {
+      child = InkWell(
+        onTap: () => widget.onPull!(),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(child: child),
+              // Only the lever zone claims vertical drags, so scrolling the
+              // page over the rest of the cat never spends a pull.
+              Positioned(
+                right: 0,
+                top: 0,
+                width: width * 0.45,
+                height: widget.height * 0.6,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: _dragUpdate,
+                  onVerticalDragEnd: _dragEnd,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
-    final idle = _idle;
-    if (!_idleEnabled || idle == null) return _layout(0);
-    return AnimatedBuilder(
-      animation: idle,
-      builder: (_, __) => _layout(idle.value),
-    );
+    return SizedBox(width: width, height: widget.height, child: child);
   }
 
-  Widget _layout(double value) {
-    final height = widget.height;
-    final width = height * 348 / (423 * 1.18);
-    final clawWidth = width * 0.26;
-    final clawHeight = clawWidth * 8 / 13;
-    final maxTop = math.max(0.0, height * 0.62 - clawHeight / 2);
-    final v = value.clamp(0.0, 1.0).toDouble();
-    final top = switch (v) {
-      <= 0 => 0.0,
-      < 0.45 => maxTop * Curves.easeIn.transform(v / 0.45),
-      <= 0.55 => maxTop,
-      < 1 => maxTop * (1 - Curves.easeOut.transform((v - 0.55) / 0.45)),
-      _ => 0.0,
-    };
-    final closed = v >= 0.45 && v < 1;
-
-    return SizedBox(
-      width: width,
-      height: height,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 0,
-            top: height * 0.18,
-            width: width,
-            height: height * 0.82,
+  Widget _layout(double width, double angle) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: Image.asset(
+            'assets/claw/claw_cat.png',
+            filterQuality: FilterQuality.none,
+            fit: BoxFit.fill,
+            excludeFromSemantics: true,
+          ),
+        ),
+        Positioned.fill(
+          child: Transform.rotate(
+            angle: angle,
+            alignment: const Alignment(0.758, -0.03),
             child: Image.asset(
-              'assets/claw/claw_cat.png',
+              'assets/claw/claw_lever.png',
               filterQuality: FilterQuality.none,
-              fit: BoxFit.contain,
+              fit: BoxFit.fill,
               excludeFromSemantics: true,
             ),
           ),
-          Positioned(
-            left: width / 2 - 1,
-            top: 0,
-            width: 2,
-            height: top,
-            child: CustomPaint(painter: _CablePainter()),
-          ),
-          Positioned(
-            left: (width - clawWidth) / 2,
-            top: top,
-            width: clawWidth,
-            height: clawHeight,
-            child: CustomPaint(
-              painter:
-                  PixelPainter(closed ? _closedClaw : _openClaw, _clawColors),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

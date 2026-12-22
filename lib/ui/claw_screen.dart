@@ -356,52 +356,65 @@ class _ClawScreenState extends State<ClawScreen>
       decoration: BoxDecoration(
           color: _kCabinet, border: Border.all(color: _kGold, width: 4)),
       child: Column(children: [
-        Center(child: ClawCatSticker(height: 190, drop: _paw)),
-        Row(children: [
-          for (var i = 0; i < 3; i++)
-            Expanded(
-              child: Container(
-                key: ValueKey('claw-reel-$i'),
-                height: 84,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                    color: _kInk,
-                    border: Border.all(
-                        color: i < _stopped ? _kGold : Colors.white24,
-                        width: 3)),
-                child: _reels[i] == 'cat'
-                    ? PixelCat(clawCat(_last?.cat ?? 'pixel'), size: 54)
-                    : FittedBox(
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Text(clawTopic(_reels[i]).label,
-                              style: _pixel(
-                                  26, Color(clawTopic(_reels[i]).color))),
-                        ),
-                      ),
+        Center(child: Builder(builder: (context) {
+          const mh = 300.0;
+          const mw = mh * ClawCatSticker.aspect;
+          return SizedBox(
+            width: mw,
+            height: mh,
+            child: Stack(children: [
+              ClawCatSticker(
+                key: const ValueKey('claw-pull'),
+                height: mh,
+                drop: _paw,
+                onPull: _busy || left <= 0 ? null : _pull,
               ),
-            ),
-        ]),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: FilledButton(
-            key: const ValueKey('claw-pull'),
-            style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFFF4D6D),
-                disabledBackgroundColor: Colors.white12,
-                shape: const RoundedRectangleBorder()),
-            onPressed: _busy || left <= 0 ? null : _pull,
-            child: Text(
-                left > 0
-                    ? l.pick(
-                        '¡BAJAR LA GARRA! · $left', 'DROP THE CLAW! · $left')
-                    : l.pick('SIN TIRADAS', 'NO PULLS LEFT'),
-                style: _pixel(16)),
-          ),
-        ),
+              Positioned(
+                left: mw * ClawCatSticker.bellyLeft,
+                top: mh * ClawCatSticker.bellyTop,
+                width: mw * ClawCatSticker.bellyWidth,
+                height: mh * ClawCatSticker.bellyHeight,
+                // taps pass through to the cat: pulling happens on the cat itself
+                child: IgnorePointer(
+                    child: Row(children: [
+                  for (var i = 0; i < 3; i++)
+                    Expanded(
+                      child: Container(
+                        key: ValueKey('claw-reel-$i'),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                            color: _kInk,
+                            border: Border.all(
+                                color:
+                                    i < _stopped ? _kGold : Colors.white24,
+                                width: 3)),
+                        child: _reels[i] == 'cat'
+                            ? PixelCat(clawCat(_last?.cat ?? 'pixel'),
+                                size: 40)
+                            : FittedBox(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(6),
+                                  child: Text(clawTopic(_reels[i]).label,
+                                      style: _pixel(22,
+                                          Color(clawTopic(_reels[i]).color))),
+                                ),
+                              ),
+                      ),
+                    ),
+                ])),
+              ),
+            ]),
+          );
+        })),
+        const SizedBox(height: 8),
+        Text(
+            left > 0
+                ? l.pick('¡Tirá de la palanca del gato! · $left',
+                    'Pull the cat\'s lever! · $left')
+                : l.pick('SIN TIRADAS', 'NO PULLS LEFT'),
+            textAlign: TextAlign.center,
+            style: _pixel(15, left > 0 ? _kGold : Colors.white54)),
         const SizedBox(height: 8),
         Text(
             l.pick(

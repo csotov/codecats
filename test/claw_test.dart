@@ -262,7 +262,7 @@ void main() {
       home: const Scaffold(body: ClawCatSticker(height: 128)),
     ));
     await tester.pumpAndSettle();
-    expect(find.byType(Image), findsOneWidget);
+    expect(find.byType(Image), findsNWidgets(2));
     expect(tester.binding.transientCallbackCount, 0);
     await tester.pump(const Duration(seconds: 5));
     expect(tester.binding.transientCallbackCount, 0);
