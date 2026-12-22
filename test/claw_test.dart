@@ -8,7 +8,9 @@ import 'package:codecats/engine/judge.dart';
 import 'package:codecats/services/claw.dart';
 import 'package:codecats/services/progress.dart';
 import 'package:codecats/ui/claw_screen.dart';
+import 'package:codecats/ui/claw_sticker.dart';
 import 'package:codecats/ui/level_screen.dart';
+import 'package:codecats/ui/map_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -225,6 +227,47 @@ void main() {
     expect(Progress.instance.claw.pulls, 3);
     expect(find.text('SIN TIRADAS'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('map sticker opens the claw screen', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
+      home: const MapScreen(),
+    ));
+    await tester.pumpAndSettle();
+    final sticker = find.byKey(const ValueKey('claw-sticker'));
+    expect(sticker, findsOneWidget);
+    await tester.tap(sticker);
+    await tester.pumpAndSettle();
+    expect(find.byType(ClawScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('sticker is static with reduced motion and no idle frames',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
+        child: child!,
+      ),
+      home: const Scaffold(body: ClawCatSticker(height: 128)),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsOneWidget);
+    expect(tester.binding.transientCallbackCount, 0);
+    await tester.pump(const Duration(seconds: 5));
+    expect(tester.binding.transientCallbackCount, 0);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
   });
 
   test('reference solutions pass every legendary test (g++)', () async {
