@@ -182,12 +182,30 @@ class _ClawCatStickerState extends State<ClawCatSticker>
       }
     }
     if (widget.onPull != null) {
-      child = GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onVerticalDragUpdate: _dragUpdate,
-        onVerticalDragEnd: _dragEnd,
+      child = InkWell(
         onTap: () => widget.onPull!(),
-        child: child,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(child: child),
+              // Only the lever zone claims vertical drags, so scrolling the
+              // page over the rest of the cat never spends a pull.
+              Positioned(
+                right: 0,
+                top: 0,
+                width: width * 0.45,
+                height: widget.height * 0.6,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragUpdate: _dragUpdate,
+                  onVerticalDragEnd: _dragEnd,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
     return SizedBox(width: width, height: widget.height, child: child);
