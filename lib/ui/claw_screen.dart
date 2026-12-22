@@ -356,9 +356,9 @@ class _ClawScreenState extends State<ClawScreen>
       decoration: BoxDecoration(
           color: _kCabinet, border: Border.all(color: _kGold, width: 4)),
       child: Column(children: [
-        Center(child: Builder(builder: (context) {
-          const mh = 300.0;
-          const mw = mh * ClawCatSticker.aspect;
+        Center(child: LayoutBuilder(builder: (context, box) {
+          final mw = math.min(box.maxWidth, 460.0);
+          final mh = mw / ClawCatSticker.aspect;
           return SizedBox(
             width: mw,
             height: mh,

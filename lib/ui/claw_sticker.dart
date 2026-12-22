@@ -65,6 +65,7 @@ class _ClawCatStickerState extends State<ClawCatSticker>
 
   AnimationController? _idle;
   AnimationController? _spring;
+  AnimationController? _bob;
   Timer? _timer;
   bool _idleEnabled = false;
   double? _drag;
@@ -73,12 +74,29 @@ class _ClawCatStickerState extends State<ClawCatSticker>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncIdleMode();
+    _syncBob();
   }
 
   @override
   void didUpdateWidget(covariant ClawCatSticker oldWidget) {
     super.didUpdateWidget(oldWidget);
     _syncIdleMode();
+  }
+
+  void _syncBob() {
+    final on = !MediaQuery.disableAnimationsOf(context) &&
+        ModalRoute.isCurrentOf(context) != false;
+    if (on) {
+      if (_bob == null) {
+        _bob = AnimationController(
+            vsync: this, duration: const Duration(milliseconds: 1500))
+          ..repeat(reverse: true);
+      } else if (!_bob!.isAnimating) {
+        _bob!.repeat(reverse: true);
+      }
+    } else {
+      _bob?.stop();
+    }
   }
 
   void _syncIdleMode() {
@@ -109,6 +127,7 @@ class _ClawCatStickerState extends State<ClawCatSticker>
     _timer?.cancel();
     _idle?.dispose();
     _spring?.dispose();
+    _bob?.dispose();
     super.dispose();
   }
 
@@ -202,6 +221,17 @@ class _ClawCatStickerState extends State<ClawCatSticker>
             ],
           ),
         ),
+      );
+    }
+    final bob = _bob;
+    if (bob != null && bob.isAnimating) {
+      child = AnimatedBuilder(
+        animation: bob,
+        builder: (_, c) {
+          final dy = math.sin(bob.value * math.pi) * widget.height * 0.014;
+          return Transform.translate(offset: Offset(0, dy), child: c);
+        },
+        child: child,
       );
     }
     return SizedBox(width: width, height: widget.height, child: child);
