@@ -166,6 +166,13 @@ class _ClawCatStickerState extends State<ClawCatSticker>
       _ => 0.0,
     };
     final closed = v >= 0.45 && v < 1;
+    final angle = switch (v) {
+      <= 0 => 0.0,
+      < 0.3 => 1.0 * Curves.easeIn.transform(v / 0.3),
+      <= 0.5 => 1.0,
+      < 1 => 1.0 * (1 - Curves.elasticOut.transform((v - 0.5) / 0.5)),
+      _ => 0.0,
+    };
 
     return SizedBox(
       width: width,
@@ -178,11 +185,31 @@ class _ClawCatStickerState extends State<ClawCatSticker>
             top: height * 0.18,
             width: width,
             height: height * 0.82,
-            child: Image.asset(
-              'assets/claw/claw_cat.png',
-              filterQuality: FilterQuality.none,
-              fit: BoxFit.contain,
-              excludeFromSemantics: true,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 348 / 423,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(
+                      'assets/claw/claw_cat.png',
+                      filterQuality: FilterQuality.none,
+                      fit: BoxFit.fill,
+                      excludeFromSemantics: true,
+                    ),
+                    Transform.rotate(
+                      angle: angle,
+                      alignment: const Alignment(0.758, -0.03),
+                      child: Image.asset(
+                        'assets/claw/claw_lever.png',
+                        filterQuality: FilterQuality.none,
+                        fit: BoxFit.fill,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
           Positioned(
