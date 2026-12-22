@@ -62,7 +62,6 @@ class _ClawCatStickerState extends State<ClawCatSticker>
     with TickerProviderStateMixin {
   static const _duration = Duration(milliseconds: 1400);
   static const _idleInterval = Duration(seconds: 4);
-  static const _maxAngle = 1.35;
 
   AnimationController? _idle;
   AnimationController? _spring;
@@ -115,10 +114,9 @@ class _ClawCatStickerState extends State<ClawCatSticker>
 
   double _wave(double v) => switch (v.clamp(0.0, 1.0)) {
         <= 0 => 0.0,
-        < 0.3 => _maxAngle * Curves.easeIn.transform(v / 0.3),
-        <= 0.5 => _maxAngle,
-        < 1 =>
-          _maxAngle * (1 - Curves.elasticOut.transform((v - 0.5) / 0.5)),
+        < 0.3 => Curves.easeIn.transform(v / 0.3),
+        <= 0.5 => 1.0,
+        < 1 => 1 - Curves.elasticOut.transform((v - 0.5) / 0.5),
         _ => 0.0,
       };
 
@@ -146,16 +144,14 @@ class _ClawCatStickerState extends State<ClawCatSticker>
     }
   }
 
-  double _angle(double dropValue) {
+  double _progress(double dropValue) {
     final drag = _drag;
     if (drag != null) {
       final spring = _spring;
       if (spring != null && spring.isAnimating) {
-        return drag *
-            _maxAngle *
-            (1 - Curves.elasticOut.transform(spring.value));
+        return drag * (1 - Curves.elasticOut.transform(spring.value));
       }
-      return drag * _maxAngle;
+      return drag;
     }
     return _wave(dropValue);
   }
@@ -168,16 +164,16 @@ class _ClawCatStickerState extends State<ClawCatSticker>
     if (drop != null) {
       child = AnimatedBuilder(
         animation: drop,
-        builder: (_, __) => _layout(width, _angle(drop.value)),
+        builder: (_, __) => _layout(width, _progress(drop.value)),
       );
     } else {
       final idle = _idle;
       if (!_idleEnabled || idle == null) {
-        child = _layout(width, _angle(0));
+        child = _layout(width, _progress(0));
       } else {
         child = AnimatedBuilder(
           animation: idle,
-          builder: (_, __) => _layout(width, _angle(idle.value)),
+          builder: (_, __) => _layout(width, _progress(idle.value)),
         );
       }
     }
@@ -211,7 +207,13 @@ class _ClawCatStickerState extends State<ClawCatSticker>
     return SizedBox(width: width, height: widget.height, child: child);
   }
 
-  Widget _layout(double width, double angle) {
+  Widget _layout(double width, double pull) {
+    final height = width / ClawCatSticker.aspect;
+    // Front-view perspective: the paw comes toward the player — it grows and
+    // swings down in front of the belly instead of rotating sideways.
+    final scale = 1 + 0.45 * pull;
+    final dx = -width * 0.12 * pull;
+    final dy = height * 0.15 * pull;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -224,14 +226,17 @@ class _ClawCatStickerState extends State<ClawCatSticker>
           ),
         ),
         Positioned.fill(
-          child: Transform.rotate(
-            angle: angle,
-            alignment: const Alignment(0.758, -0.03),
-            child: Image.asset(
-              'assets/claw/claw_lever.png',
-              filterQuality: FilterQuality.none,
-              fit: BoxFit.fill,
-              excludeFromSemantics: true,
+          child: Transform.translate(
+            offset: Offset(dx, dy),
+            child: Transform.scale(
+              scale: scale,
+              alignment: const Alignment(0.758, -0.03),
+              child: Image.asset(
+                'assets/claw/claw_lever.png',
+                filterQuality: FilterQuality.none,
+                fit: BoxFit.fill,
+                excludeFromSemantics: true,
+              ),
             ),
           ),
         ),
