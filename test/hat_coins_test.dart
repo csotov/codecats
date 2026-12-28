@@ -53,6 +53,41 @@ void main() {
     expect(win(false).notebook, 0);
     expect(p.hats, 5);
   });
+  test('each later notebook review pays caps again, once', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    const id = 'w1l1';
+    int win({bool? quiz = true}) {
+      p.recordSolve(id, 10, 3, notebook: true);
+      return p
+          .awardWinHats(id,
+              firstBattle: true, stars: 3, notebook: true, quizCorrect: quiz)
+          .notebook;
+    }
+
+    p.recordSolve(id, 10, 3);
+    p.awardWinHats(id,
+        firstBattle: true, stars: 3, notebook: false, quizCorrect: null);
+    p.recordFail(id);
+    expect(win(), 5);
+    // Not due yet: sending it again pays nothing.
+    expect(win(), 0);
+    p.of(id).reviewDue = 0;
+    expect(win(quiz: false), 3);
+    expect(win(), 0);
+    p.of(id).reviewDue = 0;
+    expect(win(), 5);
+    expect(p.hats, 1 + 5 + 3 + 5);
+    final snap = p.toSnapshot();
+    // A fresh fail won the same day is not a spaced review.
+    p.recordFail(id);
+    expect(win(), 0);
+    await p.reset();
+    p.mergeSnapshotForTest(snap);
+    expect(p.hats, 14);
+  });
   test('coin cats arrive without a draw once the purse is big enough',
       () async {
     SharedPreferences.setMockInitialValues({});

@@ -708,6 +708,7 @@ class Progress extends ChangeNotifier {
     earlyDeadline = 0;
     earlyOfferDay = 0;
     earlyHats = 0;
+    notebookRepeatHats = 0;
     giftHatsGiven = 0;
     earlyTodayDay = 0;
     earlyWon = false;
@@ -778,6 +779,7 @@ class Progress extends ChangeNotifier {
         earlyDeadline = (j['eo'] as num?)?.toInt() ?? 0;
         earlyOfferDay = (j['eod'] as num?)?.toInt() ?? 0;
         earlyHats = (j['eh'] as num?)?.toInt() ?? 0;
+        notebookRepeatHats = (j['nrh'] as num?)?.toInt() ?? 0;
         giftHatsGiven = (j['ghg'] as num?)?.toInt() ?? 0;
         earlyTodayDay = (j['etd'] as num?)?.toInt() ?? 0;
         earlyWon = j['ew'] == true;
@@ -858,6 +860,7 @@ class Progress extends ChangeNotifier {
         'eo': earlyDeadline,
         'eod': earlyOfferDay,
         'eh': earlyHats,
+        'nrh': notebookRepeatHats,
         'ghg': giftHatsGiven,
         'etd': earlyTodayDay,
         'ew': earlyWon,
@@ -989,6 +992,8 @@ class Progress extends ChangeNotifier {
       for (var i = 0; i < kHatTrade.length; i++) math.max(hatMade[i], hm[i])
     ];
     earlyHats = math.max(earlyHats, (d['eh'] as num?)?.toInt() ?? 0);
+    notebookRepeatHats = math.max(
+        notebookRepeatHats, (d['nrh'] as num?)?.toInt() ?? 0);
     giftHatsGiven = math.max(giftHatsGiven, (d['ghg'] as num?)?.toInt() ?? 0);
     earlyOfferDay = math.max(earlyOfferDay, (d['eod'] as num?)?.toInt() ?? 0);
     final ecl = (d['ecl'] as num?)?.toInt() ?? 0;
@@ -1110,6 +1115,7 @@ class Progress extends ChangeNotifier {
           'eo': earlyDeadline,
           'eod': earlyOfferDay,
           'eh': earlyHats,
+          'nrh': notebookRepeatHats,
           'ghg': giftHatsGiven,
           'etd': earlyTodayDay,
           'ew': earlyWon,
@@ -1207,6 +1213,7 @@ class Progress extends ChangeNotifier {
     final p = of(levelId);
     var earned = 0;
     lastChallengeBonus = 0;
+    lastNotebookReview = false;
     // Only campaign levels count toward the challenge purse; side tracks
     // are excluded from [challengeStars], so they would re-trigger it.
     if (mask & 4 != 0 && p.starMask & 4 == 0 && _countsForChallenge(levelId)) {
@@ -1248,7 +1255,12 @@ class Progress extends ChangeNotifier {
       if (p.reviewStage == 0 || today >= p.reviewDue) {
         if (p.reviewStage >= 1) _bumpDay(3);
         p.reviewStage++;
-        if (notebook) pulls = math.max(pulls, Claw.kNotebookPulls);
+        if (notebook) {
+          pulls = math.max(pulls, Claw.kNotebookPulls);
+          // Spaced reviews only: failing on purpose and winning again
+          // the same day cannot farm caps.
+          lastNotebookReview = p.reviewStage >= 2;
+        }
         p.reviewDue = today + (p.reviewStage == 1 || redo ? 3 : 10);
       }
     }
@@ -1479,10 +1491,17 @@ class Progress extends ChangeNotifier {
   int get notebookPrizes =>
       levels.values.where((p) => _notebookCaps(p) > 0).length;
 
+  /// Caps for later notebook reviews of a level whose receipt is paid.
+  int notebookRepeatHats = 0;
+
+  /// True when the last [recordSolve] completed a due notebook review.
+  bool lastNotebookReview = false;
+
   int get hats =>
       levels.values.where((p) => p.starMask & 8 != 0).length +
       levels.values.fold<int>(0, (total, p) => total + _notebookCaps(p)) +
       earlyHats +
+      notebookRepeatHats +
       giftHatsGiven * kGiftHats +
       (huntPrizeClaimed ? kHuntHats : 0) +
       (goldenPrizeClaimed ? kGoldenPrizeHats : 0);
@@ -1795,10 +1814,16 @@ class Progress extends ChangeNotifier {
             false => kNotebookPartialHats,
             null => stars == 3 ? kNotebookBonusHats : 0,
           };
-    final extra = math.max(0, target - _notebookCaps(p));
+    // The receipt pays once per level; each later review that was due pays
+    // again, so a level that comes back is still worth winning.
+    final repeat = lastNotebookReview && _notebookCaps(p) > 0;
+    lastNotebookReview = false;
+    final extra = repeat ? target : math.max(0, target - _notebookCaps(p));
     if (regular + extra == 0) return (regular: 0, notebook: 0);
     if (regular > 0) p.starMask |= 8;
-    if (extra > 0) {
+    if (repeat) {
+      notebookRepeatHats += extra;
+    } else if (extra > 0) {
       p.starMask |= target == kNotebookBonusHats
           ? kNotebookHatBit | _notebookTopUpBit
           : _notebookPartialBit;
@@ -2212,6 +2237,7 @@ class Progress extends ChangeNotifier {
     contestIds = const [];
     contestEndMs = 0;
     earlyDeadline = earlyOfferDay = earlyHats = earlyTodayDay = 0;
+    notebookRepeatHats = 0;
     earlyLastPrize = '';
     earlyWon = false;
     earlyFrom = earlyAdminDl = earlyClaimed = earlyDone = 0;
