@@ -1240,7 +1240,7 @@ class _LevelScreenState extends State<LevelScreen>
       stars: Progress.instance.of(widget.level.id).stars,
       xpEarned: earned,
       coinsEarned: Progress.instance.lastCoinsEarned,
-      hats: hats.regular + hats.notebook,
+      hats: hats.regular + hats.notebook + (gift ? Progress.kGiftHats : 0),
       hatsNote: _attemptsThisSession > 1
           ? L.instance.pick('Los gorritos se ganan en la primera batalla.',
               'Caps are earned on the first battle.')
@@ -1248,14 +1248,14 @@ class _LevelScreenState extends State<LevelScreen>
               ? L.instance.pick(
                   quizCorrect == null && stars < 3
                       ? 'En el cuaderno se ganan respondiendo al Profe o con 3 estrellas.'
-                      : 'Este repaso ya lo cobraste. Vuelve a pagar cuando toque el próximo.',
+                      : 'Este repaso ya está cobrado.',
                   quizCorrect == null && stars < 3
                       ? 'Notebook caps need the Professor’s question or 3 stars.'
-                      : 'This review is already paid. The next one pays again.')
+                      : 'This review is already paid.')
               : stars < 3
                   ? L.instance.pick(
-                      'El gorrito del nivel se gana con 3 estrellas.',
-                      'The level cap needs 3 stars.')
+                      'El gorrito del nivel se gana con 3 estrellas en esta batalla.',
+                      'The level cap needs 3 stars in this battle.')
                   : L.instance.pick('Ya tenías el gorrito de este nivel.',
                       'You already had this level’s cap.'),
       hasNext: next != null,
