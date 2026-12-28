@@ -292,6 +292,49 @@ void main() {
     expect(pr.hats, 20);
   });
 
+  test('fresh profiles have no unshown hats', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    expect(p.takeUnshownHats(), 0);
+    expect(p.hatsShown, p.hats - p.notebookRepeatHats);
+  });
+
+  test('old profiles only owe notebook repeat hats', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    p.notebookRepeatHats = 10;
+    expect(p.takeUnshownHats(), 10);
+    expect(p.takeUnshownHats(), 0);
+  });
+
+  test('new hats after a celebration are unshown once', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    p.markHatsShown();
+    p.earlyHats += 5;
+    expect(p.takeUnshownHats(), 5);
+    expect(p.takeUnshownHats(), 0);
+  });
+
+  test('hat shown watermark merges monotonically', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    p.hatsShown = 3;
+    p.mergeSnapshotForTest({'hsn': 8});
+    expect(p.hatsShown, 8);
+    expect(p.toSnapshot()['hsn'], 8);
+    p.mergeSnapshotForTest({'eh': 2});
+    expect(p.hatsShown, 8);
+  });
+
   test('top hat gives the giant prize', () async {
     SharedPreferences.setMockInitialValues({});
     final pr = Progress.instance;

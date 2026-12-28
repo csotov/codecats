@@ -709,6 +709,7 @@ class Progress extends ChangeNotifier {
     earlyOfferDay = 0;
     earlyHats = 0;
     notebookRepeatHats = 0;
+    hatsShown = -1;
     giftHatsGiven = 0;
     earlyTodayDay = 0;
     earlyWon = false;
@@ -780,6 +781,7 @@ class Progress extends ChangeNotifier {
         earlyOfferDay = (j['eod'] as num?)?.toInt() ?? 0;
         earlyHats = (j['eh'] as num?)?.toInt() ?? 0;
         notebookRepeatHats = (j['nrh'] as num?)?.toInt() ?? 0;
+        hatsShown = (j['hsn'] as num?)?.toInt() ?? -1;
         giftHatsGiven = (j['ghg'] as num?)?.toInt() ?? 0;
         earlyTodayDay = (j['etd'] as num?)?.toInt() ?? 0;
         earlyWon = j['ew'] == true;
@@ -861,6 +863,7 @@ class Progress extends ChangeNotifier {
         'eod': earlyOfferDay,
         'eh': earlyHats,
         'nrh': notebookRepeatHats,
+        'hsn': hatsShown,
         'ghg': giftHatsGiven,
         'etd': earlyTodayDay,
         'ew': earlyWon,
@@ -994,6 +997,7 @@ class Progress extends ChangeNotifier {
     earlyHats = math.max(earlyHats, (d['eh'] as num?)?.toInt() ?? 0);
     notebookRepeatHats = math.max(
         notebookRepeatHats, (d['nrh'] as num?)?.toInt() ?? 0);
+    hatsShown = math.max(hatsShown, (d['hsn'] as num?)?.toInt() ?? -1);
     giftHatsGiven = math.max(giftHatsGiven, (d['ghg'] as num?)?.toInt() ?? 0);
     earlyOfferDay = math.max(earlyOfferDay, (d['eod'] as num?)?.toInt() ?? 0);
     final ecl = (d['ecl'] as num?)?.toInt() ?? 0;
@@ -1116,6 +1120,7 @@ class Progress extends ChangeNotifier {
           'eod': earlyOfferDay,
           'eh': earlyHats,
           'nrh': notebookRepeatHats,
+          'hsn': hatsShown,
           'ghg': giftHatsGiven,
           'etd': earlyTodayDay,
           'ew': earlyWon,
@@ -1494,6 +1499,8 @@ class Progress extends ChangeNotifier {
   /// Caps for later notebook reviews of a level whose receipt is paid.
   int notebookRepeatHats = 0;
 
+  int hatsShown = -1;
+
   /// True when the last [recordSolve] completed a due notebook review.
   bool lastNotebookReview = false;
 
@@ -1505,6 +1512,24 @@ class Progress extends ChangeNotifier {
       giftHatsGiven * kGiftHats +
       (huntPrizeClaimed ? kHuntHats : 0) +
       (goldenPrizeClaimed ? kGoldenPrizeHats : 0);
+
+  /// Caps earned since the last hat celebration; marks them shown.
+  /// Data from before [hatsShown] existed only owes the notebook review caps.
+  int takeUnshownHats() {
+    if (hatsShown < 0) hatsShown = hats - notebookRepeatHats;
+    final n = hats - hatsShown;
+    if (n <= 0) return 0;
+    hatsShown = hats;
+    _save();
+    notifyListeners();
+    return n;
+  }
+
+  void markHatsShown() {
+    if (hatsShown == hats) return;
+    hatsShown = hats;
+    _save();
+  }
 
   /// One-time gift: each of the next [kGiftHatRounds] new levels won pays
   /// [kGiftHats] Gorritos Gatunos.
@@ -2238,6 +2263,7 @@ class Progress extends ChangeNotifier {
     contestEndMs = 0;
     earlyDeadline = earlyOfferDay = earlyHats = earlyTodayDay = 0;
     notebookRepeatHats = 0;
+    hatsShown = -1;
     earlyLastPrize = '';
     earlyWon = false;
     earlyFrom = earlyAdminDl = earlyClaimed = earlyDone = 0;

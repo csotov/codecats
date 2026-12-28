@@ -41,6 +41,7 @@ class HatCelebration {
       int tier = 0,
       String? title,
       String? subtitle}) {
+    Progress.instance.markHatsShown();
     Sfx.victory();
     return showGeneralDialog(
       context: context,
