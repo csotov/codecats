@@ -1287,6 +1287,7 @@ class _LevelScreenState extends State<LevelScreen>
       const n = Progress.kGiftHats;
       final total = Progress.instance.hats;
       await HatCelebration.show(context,
+          hats: n,
           title: L.instance.pick('¡$n GORRITOS DE REGALO!', '$n GIFT CAPS!'),
           subtitle: L.instance.pick(
               '¡Por terminar un problema nuevo! Llevás $total 🧢',

@@ -110,11 +110,26 @@ class _MapScreenState extends State<MapScreen> {
         _badgePopup = true;
         final l = L.instance;
         await HatCelebration.show(context,
+            hats: topUp,
             title: l.pick('¡+$topUp gorritos por el cuaderno de errores!',
                 '+$topUp caps from the error notebook!'),
             subtitle: l.pick(
                 'Completamos tus premios anteriores: ahora cada uno vale ${Progress.kNotebookBonusHats} gorritos extra.',
                 'We topped up your past rewards: each is now worth ${Progress.kNotebookBonusHats} extra caps.'));
+        _badgePopup = false;
+        return;
+      }
+      final unshown = Progress.instance.takeUnshownHats();
+      if (unshown > 0) {
+        _badgePopup = true;
+        final l = L.instance;
+        await HatCelebration.show(context,
+            coins: Progress.kHatCoins * unshown,
+            total: Progress.instance.hats,
+            title: l.pick('¡+$unshown gorritos!', '+$unshown caps!'),
+            subtitle: l.pick(
+                'Te llegaron gorritos nuevos. Llevás ${Progress.instance.hats} 🧢',
+                'New caps arrived. ${Progress.instance.hats} 🧢 so far'));
         _badgePopup = false;
         return;
       }
@@ -204,6 +219,7 @@ class _MapScreenState extends State<MapScreen> {
             'Early-bird prize: +${Progress.kEarlyHats} Cat caps and +${Progress.kHatCoins * Progress.kEarlyHats} Meowdollars.'),
       };
       _badgePopup = true;
+      if (prize == 'hats') p.markHatsShown(Progress.kEarlyHats);
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
