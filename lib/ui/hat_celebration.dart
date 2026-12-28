@@ -15,11 +15,15 @@ class HatCelebration {
   static Future<void> showLevelReward(BuildContext context,
       {required int regular, required int notebook, required int total}) {
     final coins = Progress.kHatCoins * (regular + notebook);
-    if (notebook == 0) return show(context, coins: coins, total: total);
+    if (notebook == 0) {
+      return show(context,
+          coins: coins, total: total, hats: regular + notebook);
+    }
     final l = L.instance;
     return show(context,
         coins: coins,
         total: total,
+        hats: regular + notebook,
         title: l.pick('¡Ganaste $notebook gorritos por el cuaderno de errores!',
             'You earned $notebook caps from the error notebook!'),
         subtitle: [
@@ -38,10 +42,11 @@ class HatCelebration {
   static Future<void> show(BuildContext context,
       {int coins = 0,
       int total = 0,
+      int hats = 0,
       int tier = 0,
       String? title,
       String? subtitle}) {
-    Progress.instance.markHatsShown();
+    Progress.instance.markHatsShown(hats);
     Sfx.victory();
     return showGeneralDialog(
       context: context,

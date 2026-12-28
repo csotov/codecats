@@ -965,6 +965,7 @@ class Progress extends ChangeNotifier {
   }
 
   void _mergeFrom(Map<String, dynamic> d) {
+    _ensureHatsBase();
     xp = math.max(xp, (d['xp'] as num?)?.toInt() ?? 0);
     var localCoins = coins, remoteCoins = (d['mc'] as num?)?.toInt() ?? 0;
     // A streak only makes sense next to the day it was counted on.
@@ -1084,6 +1085,9 @@ class Progress extends ChangeNotifier {
       });
     }
     coins = d['mc'] is num ? math.max(localCoins, remoteCoins) : localCoins;
+    if (!d.containsKey('hsn')) {
+      hatsShown = math.max(hatsShown, hats - notebookRepeatHats);
+    }
   }
 
   Future<void> _save() async {
@@ -1513,10 +1517,14 @@ class Progress extends ChangeNotifier {
       (huntPrizeClaimed ? kHuntHats : 0) +
       (goldenPrizeClaimed ? kGoldenPrizeHats : 0);
 
+  void _ensureHatsBase() {
+    if (hatsShown < 0) hatsShown = hats - notebookRepeatHats;
+  }
+
   /// Caps earned since the last hat celebration; marks them shown.
   /// Data from before [hatsShown] existed only owes the notebook review caps.
   int takeUnshownHats() {
-    if (hatsShown < 0) hatsShown = hats - notebookRepeatHats;
+    _ensureHatsBase();
     final n = hats - hatsShown;
     if (n <= 0) return 0;
     hatsShown = hats;
@@ -1525,9 +1533,12 @@ class Progress extends ChangeNotifier {
     return n;
   }
 
-  void markHatsShown() {
-    if (hatsShown == hats) return;
-    hatsShown = hats;
+  /// Marks only the [n] caps a celebration just showed; older pending ones stay.
+  void markHatsShown(int n) {
+    _ensureHatsBase();
+    final v = math.min(hats, hatsShown + n);
+    if (v == hatsShown) return;
+    hatsShown = v;
     _save();
   }
 

@@ -40,6 +40,7 @@ Future<bool> claimSleighPrize(BuildContext context) async {
   await HatCelebration.show(context,
       coins: Progress.kHuntCoins + Progress.kHatCoins * Progress.kHuntHats,
       total: p.hats,
+      hats: Progress.kHuntHats,
       title: l.pick('¡Equipo del trineo completo!', 'Sleigh crew complete!'),
       subtitle: l.pick(
           'Encontraste los 3 regalos y los 3 duendes: +${Progress.kHuntHats} gorritos y +${Progress.kHuntCoins} Miaudólares',

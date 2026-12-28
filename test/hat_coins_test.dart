@@ -316,9 +316,40 @@ void main() {
     final p = Progress.instance;
     await p.ensureLoaded();
     await p.reset();
-    p.markHatsShown();
+    p.markHatsShown(0);
     p.earlyHats += 5;
     expect(p.takeUnshownHats(), 5);
+    expect(p.takeUnshownHats(), 0);
+  });
+
+  test('a celebration only marks its hats, leaving old pending caps', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    p.notebookRepeatHats = 10;
+    p.markHatsShown(0);
+    p.earlyHats += 5;
+    p.markHatsShown(5);
+    expect(p.takeUnshownHats(), 10);
+  });
+
+  test('cloud hats newer than the watermark are unshown', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    p.hatsShown = p.hats;
+    p.mergeSnapshotForTest({'hsn': p.hatsShown, 'eh': p.earlyHats + 5});
+    expect(p.takeUnshownHats(), 5);
+  });
+
+  test('legacy cloud caps do not replay the full hat history', () async {
+    SharedPreferences.setMockInitialValues({});
+    final p = Progress.instance;
+    await p.ensureLoaded();
+    await p.reset();
+    p.mergeSnapshotForTest({'eh': 20});
     expect(p.takeUnshownHats(), 0);
   });
 

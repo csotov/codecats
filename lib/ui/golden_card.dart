@@ -131,6 +131,7 @@ Future<bool> claimGoldenPrize(BuildContext context) async {
   await HatCelebration.show(context,
       coins: Progress.kHatCoins * Progress.kGoldenPrizeHats,
       total: p.hats,
+      hats: Progress.kGoldenPrizeHats,
       title: l.pick('¡15 cartas doradas!', '15 golden cards!'),
       subtitle: l.pick(
           'Ganaste ${Progress.kGoldenPrizeCards} Bonus dorados del cuaderno de errores: +${Progress.kGoldenPrizeHats} gorritos',
