@@ -22,6 +22,8 @@ class VictoryOverlay extends StatefulWidget {
     required this.hasNext,
     required this.onNext,
     this.coinsEarned = 0,
+    this.hats,
+    this.hatsNote,
     this.cat,
     this.report,
     this.complexity,
@@ -31,6 +33,10 @@ class VictoryOverlay extends StatefulWidget {
   final int stars; // 1..3
   final int xpEarned;
   final int coinsEarned;
+
+  /// Caps earned by this win; null hides the row. At 0, [hatsNote] says why.
+  final int? hats;
+  final String? hatsNote;
   final bool hasNext;
   final VoidCallback onNext;
   final Widget? eventReward;
@@ -51,6 +57,8 @@ class VictoryOverlay extends StatefulWidget {
     required bool hasNext,
     required VoidCallback onNext,
     int coinsEarned = 0,
+    int? hats,
+    String? hatsNote,
     CatMeme? cat,
     Widget? eventReward,
     JudgeReport? report,
@@ -68,6 +76,8 @@ class VictoryOverlay extends StatefulWidget {
         hasNext: hasNext,
         onNext: onNext,
         coinsEarned: coinsEarned,
+        hats: hats,
+        hatsNote: hatsNote,
         cat: cat,
         eventReward: eventReward,
         report: report,
@@ -206,6 +216,35 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                                               fontSize: 14,
                                               fontWeight: FontWeight.w700,
                                               color: Color(0xFFFFD86B))),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            if (widget.hats != null)
+                              Opacity(
+                                opacity: _curved(0.55, 0.8),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '+${widget.hats} 🧢 ${l.pick(widget.hats == 1 ? 'gorrito' : 'gorritos', widget.hats == 1 ? 'cap' : 'caps')}',
+                                        key: const ValueKey('victory-hats'),
+                                        style: TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                            color: widget.hats! > 0
+                                                ? const Color(0xFFFFD86B)
+                                                : AppTheme.textLo),
+                                      ),
+                                      if (widget.hats == 0 &&
+                                          widget.hatsNote != null)
+                                        Text(widget.hatsNote!,
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                                fontSize: 12,
+                                                color: AppTheme.textLo)),
                                     ],
                                   ),
                                 ),
