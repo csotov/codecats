@@ -6,7 +6,6 @@ import '../ui/coach_admin.dart';
 import '../ui/collection.dart';
 import '../ui/contest.dart';
 import '../ui/departamental_screen.dart';
-import '../ui/halloween_screen.dart';
 import '../ui/level_screen.dart';
 import '../ui/map_screen.dart';
 import '../ui/obi_sim_screen.dart';
@@ -75,7 +74,6 @@ class AnalyticsObserver extends NavigatorObserver {
     if (w is DepartamentalScreen) return 'departamental';
     if (w is ObiSimScreen) return 'simulador_obi';
     if (w is ObiVideoScreen) return 'video_obi';
-    if (w is HalloweenScreen) return 'halloween';
     if (w is ContestScreen) return 'simulacro';
     if (w is ReviewScreen) return 'repaso';
     return null;
