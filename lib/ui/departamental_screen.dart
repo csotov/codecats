@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'christmas_hunt.dart';
 
 import '../data/juki_obi.dart';
+import '../data/departamental_steps.dart';
+import '../data/departamental_tasks.dart';
 import '../data/obi_models.dart';
 import '../data/obi_tasks.dart';
 import '../data/olympiad_tracks.dart';
@@ -11,6 +14,7 @@ import '../services/open_url.dart';
 import '../services/progress.dart';
 import '../services/sfx.dart';
 import 'departamental_talk.dart';
+import 'departamental_practice.dart';
 import 'keyboard_scroll.dart';
 import 'level_intro.dart';
 import 'obi_lesson.dart';
@@ -23,7 +27,7 @@ const _blue = Color(0xFF4FB3E8);
 const _bg = Color(0xFF0B1622);
 const _card = Color(0xFF13273A);
 
-/// "Examen Departamental" event: everything about the OBI exam format
+/// "Olimpiada Nacional" event: everything about the OBI exam format
 /// (CMS tutorials, grader school, warm-up, official problems, past exams).
 class DepartamentalScreen extends StatefulWidget {
   const DepartamentalScreen({super.key});
@@ -34,7 +38,7 @@ class DepartamentalScreen extends StatefulWidget {
 
 class _DepartamentalScreenState extends State<DepartamentalScreen> {
   /// Opened sections stay open while the game runs, even after leaving.
-  static final _expanded = <String>{'Fase Departamental'};
+  static final _expanded = <String>{'Fase Nacional'};
   final _scroll = ScrollController();
 
   @override
@@ -72,8 +76,8 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
           actions: const [MusicButton()],
           backgroundColor: const Color(0xFF222222),
           title: Text(
-              l.pick('📝 Evento: Examen Departamental',
-                  '📝 Event: Departmental exam'),
+              l.pick('📝 Evento: Olimpiada Nacional (marzo)',
+                  '📝 Event: National Olympiad (March)'),
               style:
                   const TextStyle(fontWeight: FontWeight.w900, color: _blue)),
         ),
@@ -85,8 +89,8 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
             children: [
               ProfessorSays(
                 text: l.pick(
-                    'Esto es entrenamiento para el examen Departamental de la OBI. El examen se hace en una página llamada CMS: bajás el zip del problema, escribís tu función en tu compu, la probás con el grader y subís tu archivo. Primero el tutorial dentro del juego, después el mismo con tu compu.',
-                    'This is training for the OBI Departmental exam. The exam runs on a site called CMS: download the task zip, write your function on your computer, test it with the grader and upload your file. First the in-game tutorial, then the same one on your computer.'),
+                    'Esto es entrenamiento para la Olimpiada Nacional de la OBI, en marzo. El examen se hace en una página llamada CMS: bajás el zip del problema, escribís tu función en tu compu, la probás con el grader y subís tu archivo. Primero el tutorial dentro del juego, después el mismo con tu compu.',
+                    'This is training for the OBI National round, in March. The exam runs on a site called CMS: download the task zip, write your function on your computer, test it with the grader and upload your file. First the in-game tutorial, then the same one on your computer.'),
               ),
               ..._inProgress(context, l),
               _head('🟢 Fácil · Escuela del grader'),
@@ -134,6 +138,7 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
                   'Aprender el formato del examen',
                   const ObiLessonScreen()),
               _head('🟡 Medio · Calentamiento con grader'),
+              const HiddenChristmasFind(ChristmasFind.olympiad),
               for (final t in kObiTasks.where((t) => !t.official))
                 _taskTile(context, t),
               _head('🟡 Medio · 🧪 Laboratorio del Profe'),
@@ -147,6 +152,11 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
               _head('🔴 Difícil · Clasificatoria 2026 (problemas oficiales)'),
               for (final t in kObiTasks.where((t) => t.official))
                 _taskTile(context, t),
+              _head(
+                  'Departamental 2026 · Nivel 2 (problemas oficiales por partes)'),
+              const Text(
+                  'No hace falta resolver todo hoy. Elegí un problema, probá un ejemplo a mano y después intentá una subtarea en C++.'),
+              for (final t in kDepartamentalTasks) _practiceTile(context, t),
               _head('🔴 Difícil · Exámenes pasados en el juez real (Juki)'),
               for (final phase in {for (final p in kJukiObi) p.phase})
                 _jukiPhase(phase),
@@ -164,6 +174,9 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
   List<Widget> _inProgress(BuildContext context, L l) {
     final p = Progress.instance;
     final items = <Widget>[
+      for (final t in kDepartamentalTasks)
+        if ((_stepsDone(t) > 0 || obiBest(t) > 0) && obiBest(t) < 100)
+          _practiceTile(context, t),
       for (final t in kObiTasks)
         if (obiBest(t) > 0 && obiBest(t) < 100) _taskTile(context, t),
       for (final lv in kLabLevels)
@@ -227,6 +240,20 @@ class _DepartamentalScreenState extends State<DepartamentalScreen> {
           ? 'Resolver el problema oficial'
           : 'Practicar el formato con grader',
       ObiSimScreen(task: t),
+      trailing: '${obiBest(t)}/100');
+
+  int _stepsDone(ObiTask t) => kDepartamentalSteps[t.id]!
+      .indexed
+      .where((s) => _done(stepScoreKey(t.id, s.$1)))
+      .length;
+
+  Widget _practiceTile(BuildContext context, ObiTask t) => _tile(
+      context,
+      t.emoji,
+      t.title,
+      '${t.meme} · Pasos: ${_stepsDone(t)}/${kDepartamentalSteps[t.id]!.length}',
+      'Abrir la práctica por partes',
+      DepartamentalPractice(task: t),
       trailing: '${obiBest(t)}/100');
 
   Widget _labTile(BuildContext context, L l, Level lv) {

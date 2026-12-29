@@ -41,8 +41,7 @@ class Cloud extends ChangeNotifier {
   Future<void> init() async {
     if (!configured) return;
     try {
-      // ignore: deprecated_member_use
-      await Supabase.initialize(url: url, anonKey: anonKey);
+      await Supabase.initialize(url: url, publishableKey: anonKey);
       _c = Supabase.instance.client;
       _c!.auth.onAuthStateChange.listen((_) => _refreshProfile());
       await _refreshProfile();
@@ -144,6 +143,7 @@ class Cloud extends ChangeNotifier {
   void log(String type, {String? levelId, Map<String, dynamic>? data}) {
     Analytics.event(type, levelId: levelId, data: data);
     if (_c == null || user == null) return;
+    if (_queue.length >= 500) _queue.removeAt(0);
     _queue.add({
       'user_id': user!.id,
       'session_id': sessionId,

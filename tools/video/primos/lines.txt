@@ -1,0 +1,13 @@
+Mirá estos premios de atún. Si los acomodás en filas iguales, pasa algo curioso.
+Con doce premios podés hacer dos filas de seis, o tres filas de cuatro, o cuatro filas de tres. Un rectángulo perfecto.
+Pero con siete premios, no hay forma. Probá dos filas y sobra uno. Tres filas y sobra uno. Siempre queda uno suelto, o todos en una sola fila.
+Los números como el siete se llaman primos. Solo se pueden dividir entre uno y entre ellos mismos, sin que sobre nada.
+¿Cómo saber si un número es primo? Probás dividirlo entre dos, entre tres, entre cuatro, y así. Si alguno divide justo, no es primo.
+Doce entre dos da seis, exacto. Entonces doce no es primo. Siete entre dos da tres y sobra uno. Entre tres sobra uno. Entre cuatro sobra tres. Entre cinco sobra dos. Entre seis sobra uno. Ninguno divide justo. Siete es primo.
+Acá viene el gran truco. No hace falta probar todos. Alcanza con probar hasta la raíz cuadrada del número.
+¿Por qué? Los divisores vienen de a pares. Doce es tres por cuatro. Si el primer factor fuera más grande que la raíz, su pareja sería más chica, y esa ya la probaste antes.
+Mirá noventa y uno. Parece primo, pero no lo es. Su raíz cuadrada es más o menos nueve y medio. Solo probás del dos al nueve. Entre dos, no. Entre tres, no. Entre cinco, no. Entre siete: noventa y uno es siete por trece, exacto. No es primo.
+En cambio noventa y siete: probás del dos al nueve y ninguno entra. Noventa y siete es primo. Solo nueve pruebas en vez de noventa y cinco.
+En código es un bucle: empezás en dos y subís mientras i por i no pase de n. Si n entre i no deja resto, no es primo. Si termina el bucle sin encontrar nada, es primo.
+Ojo con los chiquitos: el cero y el uno no son primos. El dos sí es primo, el único par de todos.
+Ahora te toca a vos. Atrapá a los primos.

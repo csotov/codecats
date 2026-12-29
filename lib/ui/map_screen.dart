@@ -12,7 +12,6 @@ import 'olympiad_screens.dart';
 import '../data/olympiad_tracks.dart';
 
 import '../data/catalog.dart';
-import '../data/halloween.dart';
 import '../data/worlds.dart';
 import '../l10n.dart';
 import '../models.dart';
@@ -28,12 +27,18 @@ import 'collection.dart';
 import 'contest.dart';
 import 'dashboard.dart';
 import 'departamental_screen.dart';
-import 'halloween_screen.dart';
+import 'christmas_screen.dart';
+import 'claw_screen.dart';
+import 'claw_sticker.dart';
+import 'christmas_hunt.dart';
+import 'golden_card.dart';
+import 'hat_celebration.dart';
 import 'keyboard_scroll.dart';
 import 'level_screen.dart';
 import 'profiles.dart';
 import 'sound_panel.dart';
 import 'review_screen.dart';
+import 'notebook_notice.dart';
 import 'bonus_variant.dart';
 import 'coach_screen.dart';
 import '../data/coach_problems.dart';
@@ -63,15 +68,96 @@ class _MapScreenState extends State<MapScreen> {
   final _scroll = ScrollController();
   Timer? _badgeTick;
   bool _badgePopup = false;
+  final _offeredCats = <(String?, String)>{};
+
+  bool _alreadyOffered(CatMeme cat) =>
+      _offeredCats.contains((Progress.instance.active?.id, cat.id));
+
+  void _openNotebook() {
+    final p = Progress.instance;
+    if (!p.talkSeen(NotebookNotice.id)) p.markTalkSeen(NotebookNotice.id);
+    Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const ReviewScreen()));
+  }
+
+  Future<void> _offerCats(List<CatMeme> cats,
+      {String? captionEs, String? captionEn}) async {
+    if (_badgePopup || cats.isEmpty) return;
+    _badgePopup = true;
+    final profile = Progress.instance.active?.id;
+    _offeredCats.addAll(cats.map((c) => (profile, c.id)));
+    try {
+      await showCatNotices(context,
+          cats: cats, captionEs: captionEs, captionEn: captionEn);
+    } finally {
+      _badgePopup = false;
+      if (mounted) setState(() {});
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    Progress.instance.scheduleOldRedos();
     // Goal badges pop up as soon as the player is back on the map.
     _badgeTick = Timer.periodic(const Duration(seconds: 2), (_) async {
       if (_badgePopup || !mounted) return;
       if (ModalRoute.of(context)?.isCurrent != true) return;
       if (await _earlyBird()) return;
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      final topUp = Progress.instance.claimNotebookTopUp();
+      if (topUp > 0) {
+        _badgePopup = true;
+        final l = L.instance;
+        await HatCelebration.show(context,
+            hats: topUp,
+            title: l.pick('¡+$topUp gorritos por el cuaderno de errores!',
+                '+$topUp caps from the error notebook!'),
+            subtitle: l.pick(
+                'Completamos tus premios anteriores: ahora cada uno vale ${Progress.kNotebookBonusHats} gorritos extra.',
+                'We topped up your past rewards: each is now worth ${Progress.kNotebookBonusHats} extra caps.'));
+        _badgePopup = false;
+        return;
+      }
+      final unshown = Progress.instance.takeUnshownHats();
+      if (unshown > 0) {
+        _badgePopup = true;
+        final l = L.instance;
+        await HatCelebration.show(context,
+            coins: Progress.kHatCoins * unshown,
+            total: Progress.instance.hats,
+            title: l.pick('¡+$unshown gorritos!', '+$unshown caps!'),
+            subtitle: l.pick(
+                'Te llegaron gorritos nuevos. Llevás ${Progress.instance.hats} 🧢',
+                'New caps arrived. ${Progress.instance.hats} 🧢 so far'));
+        _badgePopup = false;
+        return;
+      }
+      final p = Progress.instance;
+      if (p.active != null && !p.talkSeen(NotebookNotice.id)) {
+        final profile = p.active!.id;
+        _badgePopup = true;
+        try {
+          final open = await NotebookNotice.show(context);
+          if (!mounted || p.active?.id != profile) return;
+          if (open == true) {
+            _openNotebook();
+          } else {
+            p.markTalkSeen(NotebookNotice.id);
+          }
+        } finally {
+          _badgePopup = false;
+        }
+        return;
+      }
+      if (Progress.warm) {
+        _badgePopup = true;
+        final shown = await claimSleighPrize(context) ||
+            (mounted && await claimGoldenPrize(context));
+        _badgePopup = false;
+        if (shown) return;
+      }
+      if (!mounted) return;
       if (Progress.warm &&
           !_talkQueued &&
           DepartamentalTalk.relevant &&
@@ -82,38 +168,12 @@ class _MapScreenState extends State<MapScreen> {
         await maybeRunBlitz(context);
         return;
       }
-      final coinCats = Progress.instance.checkCoinCats();
-      if (coinCats.isNotEmpty) {
-        _badgePopup = true;
-        for (final c in coinCats) {
-          if (!mounted) break;
-          await MemeBurst.show(
-            context,
-            c,
-            captionEs: '¡Gato nuevo por tus Miaudólares!',
-            captionEn: 'New cat for your Meowdollars!',
-          );
-        }
-        _badgePopup = false;
-        return;
-      }
-      // Goal cats (e.g. 50 stars) arrive on the map too, without
-      // waiting for the next win.
-      final goalCats = Progress.instance.checkCatUnlocks(milestonesOnly: true);
-      if (goalCats.isNotEmpty) {
-        _badgePopup = true;
-        final more = goalCats.length - 1;
-        await MemeBurst.show(
-          context,
-          goalCats.first,
-          captionEs: more == 0
-              ? '¡Meta cumplida! Gato nuevo en tu Gatoteca'
-              : '¡Meta cumplida! Gato nuevo y $more más en tu Gatoteca',
-          captionEn: more == 0
-              ? 'Goal reached! New cat in your Cat-dex'
-              : 'Goal reached! New cat and $more more in your Cat-dex',
-        );
-        _badgePopup = false;
+      p.checkCoinCats();
+      p.checkCatUnlocks(milestonesOnly: true);
+      final freshCats =
+          p.pendingCatNotices.where((c) => !_alreadyOffered(c)).toList();
+      if (freshCats.isNotEmpty) {
+        await _offerCats(freshCats);
         return;
       }
       final fresh = checkGoalBadges(Progress.instance);
@@ -135,15 +195,12 @@ class _MapScreenState extends State<MapScreen> {
       Cloud.instance.log('early_bird', data: {'result': prize});
     }
     if (prize == 'cat') {
-      _badgePopup = true;
-      await MemeBurst.show(
-        context,
-        kCats.firstWhere((c) => c.id == Progress.kEarlyCat),
+      await _offerCats(
+        [kCats.firstWhere((c) => c.id == Progress.kEarlyCat)],
         captionEs:
             '🌅 ¡Llegaste temprano! Gato Madrugador, solo para madrugadores',
         captionEn: '🌅 You came early! Early Bird Cat, only for early birds',
       );
-      _badgePopup = false;
       return true;
     }
     if (prize == 'hats' || prize == 'coins' || prize == 'badge') {
@@ -162,6 +219,7 @@ class _MapScreenState extends State<MapScreen> {
             'Early-bird prize: +${Progress.kEarlyHats} Cat caps and +${Progress.kHatCoins * Progress.kEarlyHats} Meowdollars.'),
       };
       _badgePopup = true;
+      if (prize == 'hats') p.markHatsShown(Progress.kEarlyHats);
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -320,7 +378,51 @@ class _MapScreenState extends State<MapScreen> {
             }
           });
         }
+        const stickerHeight = 128.0;
         return Scaffold(
+          floatingActionButton: Semantics(
+            button: true,
+            label: l.pick('La garra de Miaurício', "Miaurício's claw"),
+            child: Tooltip(
+              message: l.pick('La garra de Miaurício', "Miaurício's claw"),
+              child: GestureDetector(
+                key: const ValueKey('claw-sticker'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () async {
+                  await Navigator.push(context,
+                      MaterialPageRoute(builder: (_) => const ClawScreen()));
+                  if (mounted) setState(() {});
+                },
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const ClawCatSticker(height: stickerHeight),
+                    if (progress.clawPullsLeft > 0)
+                      Positioned(
+                        top: stickerHeight * 0.18 - 6,
+                        right: -6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF4D6D),
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: Text(
+                            '${progress.clawPullsLeft}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontFamily: 'monospace',
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
           appBar: AppBar(
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,12 +441,6 @@ class _MapScreenState extends State<MapScreen> {
               const StarBadge(),
               const CoinBadge(),
               _profileChip(),
-              if (Halloween.active)
-                IconButton(
-                  tooltip: l.t('tip_halloween'),
-                  icon: const Text('🎃', style: TextStyle(fontSize: 22)),
-                  onPressed: _openHalloween,
-                ),
               if (narrow)
                 _moreMenu(l)
               else ...[
@@ -391,10 +487,7 @@ class _MapScreenState extends State<MapScreen> {
                         '${Progress.instance.unsolvedFails.length + (Progress.instance.bonusLevelId == null ? 0 : 1)}'),
                     child: const Icon(Icons.menu_book_outlined),
                   ),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ReviewScreen()),
-                  ),
+                  onPressed: _openNotebook,
                 ),
                 IconButton(
                   tooltip: l.t('tip_dashboard'),
@@ -439,10 +532,19 @@ class _MapScreenState extends State<MapScreen> {
             controller: _scroll,
             child: ListView(
               controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 150),
               children: [
+                NotebookNotice(onOpen: _openNotebook),
+                if (progress.pendingCatNotices.any(_alreadyOffered))
+                  TextButton.icon(
+                    onPressed: () => _offerCats(progress.pendingCatNotices),
+                    icon: const Icon(Icons.pets),
+                    label: Text(
+                        l.pick('Ver gatos pendientes', 'See pending cats')),
+                  ),
+                _christmasBanner(),
+                _clawBanner(),
                 if (MediaQuery.sizeOf(context).shortestSide < 600) _phoneCard(),
-                if (Halloween.active) _halloweenBanner(),
                 _departamentalBanner(),
                 RankXpBar(),
                 const SizedBox(height: 6),
@@ -466,6 +568,8 @@ class _MapScreenState extends State<MapScreen> {
                 ),
                 for (final ph in kPhases) ...[
                   _phaseHeader(ph),
+                  if (ph == kPhases.first)
+                    const HiddenChristmasFind(ChristmasFind.map),
                   for (final w in ph.worlds) _worldSection(w),
                 ],
               ],
@@ -526,7 +630,7 @@ class _MapScreenState extends State<MapScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('🔥 ${p.dayStreak} ${l.t('streak_days')}',
+          Text('🔥 ${p.liveDayStreak} ${l.t('streak_days')}',
               style:
                   const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           if (Progress.instance.earlyDeadlineAt != null) ...[
@@ -686,10 +790,7 @@ class _MapScreenState extends State<MapScreen> {
               _missionRow(
                 '📓 ${l.t('notebook')}',
                 '${p.unsolvedFails.length} ${l.pick('para volver a intentar', 'to try again')}',
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ReviewScreen()),
-                ),
+                _openNotebook,
               ),
             ],
             if (pending.isNotEmpty) ...[
@@ -854,10 +955,10 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  void _openHalloween() {
+  void _openChristmas() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const HalloweenScreen()),
+      MaterialPageRoute(builder: (_) => const ChristmasScreen()),
     );
   }
 
@@ -874,8 +975,9 @@ class _MapScreenState extends State<MapScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Tooltip(
-        message: l.pick('Entrenamiento para el examen Departamental de la OBI',
-            'Training for the OBI Departmental exam'),
+        message: l.pick(
+            'Entrenamiento para la Olimpiada Nacional de la OBI, en marzo',
+            'Training for the OBI National round, in March'),
         child: Material(
           borderRadius: BorderRadius.circular(16),
           color: const Color(0xFF13273A),
@@ -897,8 +999,8 @@ class _MapScreenState extends State<MapScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                            l.pick('Evento: Examen Departamental',
-                                'Event: Departmental exam'),
+                            l.pick('Evento: Olimpiada Nacional (marzo)',
+                                'Event: National Olympiad (March)'),
                             style: const TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 16,
@@ -922,51 +1024,89 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _halloweenBanner() {
+  Widget _clawBanner() {
+    final l = L.instance;
+    final left = Progress.instance.clawPullsLeft;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: const Color(0xFF2B1A4F),
+        shape: const Border.fromBorderSide(
+            BorderSide(color: Color(0xFFFFD86B), width: 2)),
+        child: ListTile(
+          key: const ValueKey('claw-banner'),
+          leading: const Text('🕹️', style: TextStyle(fontSize: 28)),
+          title: Text(l.pick('La garra de Miaurício', "Miaurício's claw"),
+              style: const TextStyle(
+                  fontFamily: 'monospace', fontWeight: FontWeight.w900)),
+          subtitle: Text(left > 0
+              ? l.pick(
+                  'Tenés $left ${left == 1 ? 'tirada' : 'tiradas'}: ganá piezas de código y gatitos 8 bits',
+                  'You have $left ${left == 1 ? 'pull' : 'pulls'}: win code pieces and 8-bit kittens')
+              : l.pick('Ganá un nivel nuevo para conseguir otra tirada',
+                  'Win a new level to earn another pull')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => const ClawScreen())),
+        ),
+      ),
+    );
+  }
+
+  Widget _christmasBanner() {
     final l = L.instance;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Tooltip(
-        message: l.t('tip_halloween'),
+        message:
+            l.pick('Abrir el Taller de Navidad', 'Open the Christmas Workshop'),
         child: Material(
           borderRadius: BorderRadius.circular(16),
-          color: const Color(0xFF2A0E05),
+          color: const Color(0xff18423a),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: _openHalloween,
-            child: Container(
-              padding: const EdgeInsets.all(14),
+            onTap: _openChristmas,
+            child: Ink(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFF8A1F), width: 1.5),
+                border: Border.all(color: Colors.amber, width: 1.5),
+                image: const DecorationImage(
+                  image: AssetImage('assets/video/xmas_workshop.jpg'),
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  colorFilter:
+                      ColorFilter.mode(Color(0xbd092624), BlendMode.darken),
+                ),
               ),
               child: Row(
                 children: [
-                  const Text('🎃', style: TextStyle(fontSize: 34)),
+                  const Text('🎄', style: TextStyle(fontSize: 34)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                            l.pick('¡Evento de Halloween!', 'Halloween event!'),
+                        Text(l.pick('Taller de Navidad', 'Christmas Workshop'),
                             style: const TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 16,
-                                color: Color(0xFFFF8A1F))),
+                                color: Colors.amber)),
                         Text(
                             l.pick(
-                                'Niveles y gatos de Halloween · quedan '
-                                    '${Halloween.daysLeft} días',
-                                'Spooky levels and cats · '
-                                    '${Halloween.daysLeft} days left'),
+                                'Diez retos de C++ y dos jefes hasta el Polo',
+                                'Ten C++ challenges and two bosses on the road to the Pole'),
                             style: const TextStyle(
                                 fontSize: 12, color: Colors.white70)),
+                        const SizedBox(height: 6),
+                        Text(
+                            '${l.pick('Regalos y duendes escondidos', 'Hidden gifts and elves')} · ${christmasFindCount(Progress.instance)}',
+                            style: const TextStyle(
+                                fontSize: 13, color: Color(0xffffdfa2))),
                       ],
                     ),
                   ),
-                  const Text('🦇👻', style: TextStyle(fontSize: 22)),
-                  const Icon(Icons.chevron_right, color: Color(0xFFFF8A1F)),
+                  const Icon(Icons.chevron_right, color: Colors.amber),
                 ],
               ),
             ),
@@ -1070,8 +1210,7 @@ class _MapScreenState extends State<MapScreen> {
                     builder: (_) => const ModeIntro(
                         id: 'coder', child: CoderListScreen())));
           case 'notebook':
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const ReviewScreen()));
+            _openNotebook();
           case 'dashboard':
             Navigator.push(context,
                 MaterialPageRoute(builder: (_) => const DashboardScreen()));
@@ -1470,14 +1609,14 @@ class _MapScreenState extends State<MapScreen> {
                 worldMood(world.id) == WorldMood.water ? 34 : 14),
             border: Border.all(
               color: p.solved
-                  ? AppTheme.good.withOpacity(0.6)
+                  ? AppTheme.good.withValues(alpha: 0.6)
                   : unlocked
                       ? (p.attempts > 0
-                          ? AppTheme.bad.withOpacity(0.8)
+                          ? AppTheme.bad.withValues(alpha: 0.8)
                           : level.boss
                               ? AppTheme.accent2
                               : AppTheme.cardEdge)
-                      : AppTheme.cardEdge.withOpacity(0.4),
+                      : AppTheme.cardEdge.withValues(alpha: 0.4),
               width: level.boss || (unlocked && p.attempts > 0) ? 1.6 : 1,
             ),
           ),
@@ -1511,7 +1650,7 @@ class _MapScreenState extends State<MapScreen> {
                         : Icons.sports_esports_outlined,
                 size: 22,
                 color: !unlocked
-                    ? AppTheme.textLo.withOpacity(0.4)
+                    ? AppTheme.textLo.withValues(alpha: 0.4)
                     : p.solved
                         ? AppTheme.good
                         : AppTheme.accent,

@@ -1,12 +1,16 @@
+import 'dart:math' as math;
+
 import '../l10n.dart';
 import '../models.dart';
+import '../engine/complexity.dart';
 import 'complexity.dart';
+import 'ref_solutions.dart';
 import 'worlds.dart';
 
 /// The third star: a visible challenge per level that gets a little
 /// harder world by world (Gomel-style graded difficulty).
 enum ChallengeKind {
-  /// Win in at most 2 battles: test with "Probar" before fighting.
+  /// Win in at most 2 battles: test with "Ejecutar" before fighting.
   fewFights,
 
   /// The code's estimated Big O is no worse than the level's.
@@ -43,10 +47,10 @@ int worldNumberOf(Level level) {
 int bigORank(String notation) => switch (notation) {
       'O(1)' => 0,
       'O(log n)' => 1,
-      'O(√n)' => 1,
-      'O(n)' || 'O(n log n)' || 'O(V+E)' => 2,
-      'O(n²)' || 'O(n·m)' || 'O(n log log n)' => 3,
-      _ => 4,
+      'O(√n)' => 2,
+      'O(n)' || 'O(n log n)' || 'O(V+E)' => 3,
+      'O(n²)' || 'O(n·m)' || 'O(n log log n)' => 4,
+      _ => 5,
     };
 
 ChallengeKind challengeOf(Level level) {
@@ -56,9 +60,19 @@ ChallengeKind challengeOf(Level level) {
   return loops && w >= 3 ? ChallengeKind.bigO : ChallengeKind.fewFights;
 }
 
+final _refRank = <String, int>{};
+
+/// The code heuristic can't tell √n or log n loops apart from plain ones,
+/// so the intended solution's own reading also counts as the goal.
+int _rankOfRef(String levelId) {
+  final ref = refSolution(levelId);
+  return ref == null ? 0 : bigORank(Complexity.analyze(ref).notation);
+}
+
 /// Whether the winning code and battle count meet the challenge.
 bool challengeMet(Level level, {required int fights, required int codeRank}) {
-  final target = bigORank(complexityOf(level).notation);
+  final target = math.max(bigORank(complexityOf(level).notation),
+      _refRank.putIfAbsent(level.id, () => _rankOfRef(level.id)));
   final fightsOk = fights <= 2;
   final bigOk = codeRank <= target;
   return switch (challengeOf(level)) {
@@ -87,12 +101,11 @@ List<String> challengeHelp(Level level) {
   final bo = complexityOf(level).notation;
   final k = challengeOf(level);
   return [
-    l.pick(
-        'Ganaste, ¡bien! Pero la tercera estrella se te escapó dos veces. Te ayudo:',
-        'You won, nice! But the third star escaped twice. Let me help:'),
+    l.pick('¡Resolviste el problema! Vamos por las tres estrellas.',
+        'You solved the problem! Let’s go for all three stars.'),
     if (k != ChallengeKind.bigO)
       l.pick(
-          'Antes de combatir, tocá "Probar" con los ejemplos y con un caso tuyo raro (el más chico, el más grande). Los campeones prueban más de lo que envían.',
+          'Antes de combatir, tocá "Ejecutar" con los ejemplos y con un caso tuyo raro (el más chico, el más grande). Los campeones prueban más de lo que envían.',
           'Before fighting, press "Run" with the samples and with a weird case of your own (the smallest, the largest). Champions test more than they submit.'),
     if (k != ChallengeKind.fewFights)
       l.pick(

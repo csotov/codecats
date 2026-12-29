@@ -114,10 +114,12 @@ class ObiSimScreen extends StatefulWidget {
   const ObiSimScreen(
       {super.key,
       required this.task,
+      this.focusSubtask,
       this.tutorial = false,
       this.pc = false,
       this.demo = false});
   final ObiTask task;
+  final int? focusSubtask;
 
   /// Guided first run: highlights one control at a time and dims the rest.
   final bool tutorial;
@@ -186,7 +188,7 @@ final _steps = <_Step>[
   _Step(4, (s) => s._kOverview,
       '¡Miau! 🐱 Esta página es igual a la del examen. Se llama CMS.'),
   _Step(4, (s) => s._kOverview,
-      'Esta es la tabla de problemas. En la Departamental hay 4; hoy practicamos con uno.'),
+      'Esta es la tabla de problemas. En la Nacional hay varios; hoy practicamos con uno.'),
   _Step(4, (s) => s._kTabs[0], 'Tocá "Enunciado" en el menú 👆', _Act.tab0),
   _Step(0, (s) => s._kSig,
       'En la OBI no escribís todo el programa. Solo completás UNA función.'),
@@ -305,7 +307,7 @@ final _steps = <_Step>[
   _Step(3, (s) => s._kScore,
       'Pista 🐾: n/3 + n/5 − n/15. ¡Probala vos y sacá 100!'),
   _Step(3, (s) => s._kScore,
-      'Podés enviar hasta 50 veces por problema, con 1 minuto entre envíos. La Departamental: 4 problemas en 5 horas ⏱️'),
+      'Podés enviar hasta 50 veces por problema, con 1 minuto entre envíos. En la Nacional vas a tener varias horas: repartí bien el tiempo ⏱️'),
   _Step(3, (s) => s._kScore,
       '¡Terminaste! Después hacé el Tutorial 2: lo mismo, pero en tu compu de verdad 💻'),
 ];
@@ -1319,7 +1321,7 @@ class _ObiSimScreenState extends State<ObiSimScreen> {
           Expanded(
             child: Text(
                 widget.pc || widget.tutorial || widget.demo
-                    ? 'OBI - Departamental (práctica)'
+                    ? 'OBI - Nacional (práctica)'
                     : 'OBI - ${t.official ? 'Clasificatorio 2026' : 'Práctica'}',
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -1791,9 +1793,8 @@ class _ObiSimScreenState extends State<ObiSimScreen> {
         _title('Carátula', ''),
         const Divider(),
         _h('Información general'),
-        _p('Práctica para la etapa Departamental de la OBI: sábado 21 de '
-            'noviembre de 2026, presencial, 5 horas, 4 problemas de 100 '
-            'puntos cada uno (máximo 400).'),
+        _p('Práctica para la etapa Nacional de la OBI: marzo de 2027. '
+            'Varios problemas de 100 puntos, con subtareas.'),
         _p('Lenguajes: C++17, C++20 y Python 3.11. Hasta 50 envíos por '
             'problema, con al menos 1 minuto entre dos envíos del mismo '
             'problema. Las compus usan Linux (Ubuntu) con Geany, VS Code y '
@@ -1916,6 +1917,18 @@ class _ObiSimScreenState extends State<ObiSimScreen> {
       animation: p,
       builder: (context, _) => _scroll(_s1, [
         _title('${t.title} (${t.file})', 'descripción'),
+        if (widget.focusSubtask case final i?) ...[
+          _h('Tu objetivo: subtarea ${i + 1} · ${t.subtasks[i].pts} puntos'),
+          Text(t.subtasks[i].label),
+          const Text(
+              'Escribí tu función en Geany y volvé acá para probar solo esta parte. El ensayo no suma puntos. En «Enviar» podés presentar el archivo para todas las subtareas.'),
+          TextButton.icon(
+            onPressed: _busy ? null : () => _trySubtask(i),
+            icon: const Icon(Icons.play_arrow),
+            label:
+                Text(_busy ? 'Probando…' : 'Probar mi código en esta subtarea'),
+          ),
+        ],
         const Divider(),
         _h('Enunciado'),
         Center(
@@ -1924,13 +1937,13 @@ class _ObiSimScreenState extends State<ObiSimScreen> {
         const SizedBox(height: 10),
         if (inline) ...[
           if (t.official)
-            const Text('Problema oficial · OBI 2026 Etapa Clasificatoria',
-                style: TextStyle(color: _cmsMuted, fontSize: 12)),
+            Text('Problema oficial · OBI 2026 Etapa ${t.stage}',
+                style: const TextStyle(color: _cmsMuted, fontSize: 12)),
           Text(t.statement, style: const TextStyle(fontSize: 15, height: 1.4)),
           _h3('Implementación (en ${t.file}.cpp)'),
           KeyedSubtree(key: _kSig, child: _box(t.sig)),
           const Text(
-              'El grader llama a tu función una vez por caso. Tu código no lee '
+              'El grader llama a las funciones indicadas. Tu código no lee '
               'ni imprime nada: de eso se encarga el grader.'),
           _h3('Ejemplos (carpeta examples/)'),
           for (var i = 0; i < t.examples.length; i++)
@@ -2083,6 +2096,26 @@ class _ObiSimScreenState extends State<ObiSimScreen> {
           ),
       ]),
     );
+  }
+
+  Future<void> _trySubtask(int i) async {
+    setState(() => _busy = true);
+    try {
+      final result = await _judge.judgeSubtask(_code, i);
+      if (!mounted) return;
+      Cloud.instance.log('obi_subtask_trial', levelId: t.id, data: {
+        'st': i + 1,
+        'ok': result.ok,
+        'status': result.error.split('|').first,
+      });
+      _note(
+          'Ensayo · Subtarea ${i + 1}',
+          result.ok
+              ? '¡Pasaron todos los casos de práctica de esta parte! Para guardar puntos, enviá tu archivo desde «Enviar».'
+              : _explain(result));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   // ---------- Geany ----------

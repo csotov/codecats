@@ -6,6 +6,38 @@ import 'grader_specs.dart';
 /// and 5, so hint 5 is the whole solution minus one small piece.
 /// Grader levels hold only the functions; classic ones a full program.
 const kRefSolutions = <String, String>{
+  'xmas1': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int a, b;\n    ⟦cin >> a >> b;⟧\n    ⟦cout << ⟪a + b⟫;⟧\n}',
+  'xmas2': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int p;\n    cin >> p;\n    if (⟦p <= 4⟧) ⟦cout << "⟪SI⟫";⟧\n    else cout << "NO";\n}',
+  'xmas3': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n;\n    cin >> n;\n    for (int i = 0; ⟦i < n⟧; i++) ⟦cout << "⟪TIN⟫\\n";⟧\n}',
+  'xmas4': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, total = 0;\n    cin >> n;\n    for (int i = 0; ⟦i < n⟧; i++) {\n'
+      '        int luces;\n        cin >> luces;\n        ⟦total += ⟪luces⟫;⟧\n    }\n    cout << total;\n}',
+  'xmas5': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, cuenta = 0;\n    cin >> n;\n    for (int i = 0; i < n; i++) {\n'
+      '        int peso;\n        cin >> peso;\n        if (⟦peso <= 4⟧) ⟦⟪cuenta⟫++;⟧\n    }\n    cout << cuenta;\n}',
+  'xmas6': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int limite, peso;\n    cin >> limite >> peso;\n    if (⟦peso <= limite⟧) ⟦cout << "⟪PUENTE⟫";⟧\n    else cout << "RODEO";\n}',
+  'xmas7': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int gatos, bufandas;\n    cin >> gatos >> bufandas;\n    if (⟦gatos > bufandas⟧) ⟦cout << ⟪gatos - bufandas⟫;⟧\n    else cout << 0;\n}',
+  'xmas8': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, apagados = 0;\n    cin >> n;\n    for (int i = 0; i < n; i++) {\n        int luz;\n        cin >> luz;\n        if (⟦luz == 0⟧) ⟦⟪apagados⟫++;⟧\n    }\n    cout << apagados;\n}',
+  'xmas9': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, faltan = 0;\n    cin >> n;\n    for (int i = 0; i < n; i++) {\n        int gatos, bufandas;\n        cin >> gatos >> bufandas;\n        if (⟦gatos > bufandas⟧) ⟦faltan += ⟪gatos - bufandas⟫;⟧\n    }\n    cout << faltan;\n}',
+  'xmas10': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, listas = 0, faltan = 0;\n    cin >> n;\n    for (int i = 0; i < n; i++) {\n        int pedidos, entregados;\n        cin >> pedidos >> entregados;\n        if (⟦entregados >= pedidos⟧) listas++;\n        else ⟦faltan += ⟪pedidos - entregados⟫;⟧\n    }\n    cout << listas << " " << faltan;\n}',
+  'xmas11': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int c, k;\n    cin >> c >> k;\n    cout << ⟦c / k⟧ << " " << ⟦c ⟪%⟫ k⟧;\n}',
+  'xmas12': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n;\n    cin >> n;\n    for (⟦int i = n; i >= 1; i--⟧) {\n        ⟦cout << ⟪i⟫ << "\\n";⟧\n    }\n    cout << "FELIZ NAVIDAD";\n}',
+  'xmas13': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, suma = 0;\n    cin >> n;\n    while (⟦n > 0⟧) {\n        ⟦suma += n ⟪%⟫ 10;⟧\n        ⟦n /= 10;⟧\n    }\n    cout << suma;\n}',
+  'xmas14': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n, alto = 0, pos = 0;\n    cin >> n;\n    for (int i = 1; i <= n; i++) {\n        int h;\n        cin >> h;\n        if (⟦h ⟪>⟫ alto⟧) {\n            ⟦alto = h;⟧\n            ⟦pos = i;⟧\n        }\n    }\n    cout << alto << " " << pos;\n}',
+  'xmas15': '#include <iostream>\nusing namespace std;\nint main() {\n'
+      '    int n;\n    cin >> n;\n    for (int i = 1; i <= n; i++) {\n        for (⟦int j = 0; j < ⟪2 * i - 1⟫; j++⟧) cout << "*";\n        cout << "\\n";\n    }\n}',
   // World 1
   'w1l1': 'std::string saludo() {\n    return ⟦"⟪Hola⟫"⟧;\n}',
   'w1l2': 'std::string primera() {\n    return ⟦"Code"⟧;\n}\n'

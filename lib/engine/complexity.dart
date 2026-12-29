@@ -32,6 +32,15 @@ class Complexity {
             'super fast! That is how binary search works.',
       );
     }
+    if (maxLoops == 1 && _hasSqrtLoop(clean)) {
+      return (
+        notation: 'O(√n)',
+        es: 'Tu bucle se detiene en la raíz de n (d * d <= n): con '
+            'n = 1 000 000 da solo 1 000 vueltas.',
+        en: 'Your loop stops at the square root of n (d * d <= n): with '
+            'n = 1,000,000 it takes only 1,000 steps.',
+      );
+    }
     if (maxLoops == 1) {
       return (
         notation: 'O(n)',
@@ -121,6 +130,40 @@ class Complexity {
       }
     }
     return best;
+  }
+
+  /// A loop bounded by the square root: `d * d <= n`, `d <= n / d` or
+  /// `sqrt(n)`, looking only at the loop's condition.
+  static bool _hasSqrtLoop(String code) {
+    final bound = RegExp(
+        r'\b(\w+)\s*\*\s*\1\s*<|\b(\w+)\s*<=?\s*\w+\s*/\s*\2\b|sqrt\s*\(');
+    // Variables whose every assignment takes a square root.
+    final assigns = RegExp(r'\b(\w+)\s*(?:=(?!=)([^;{}=,]*)|\{([^;{}]*)\})');
+    final roots = <String>{}, others = <String>{};
+    for (final m in assigns.allMatches(code)) {
+      final value = m[2] ?? m[3]!;
+      (value.contains(RegExp(r'sqrt\s*\(')) ? roots : others).add(m[1]!);
+    }
+    roots.removeAll(others);
+    var loops = 0;
+    for (final m in RegExp(r'\b(for|while)\s*\(').allMatches(code)) {
+      var depth = 1, i = m.end;
+      while (i < code.length && depth > 0) {
+        if (code[i] == '(') depth++;
+        if (code[i] == ')') depth--;
+        i++;
+      }
+      final head = code.substring(m.end, i - 1).split(';');
+      // A for loop's bound is its condition, not where it starts.
+      final cond = head.length == 3 ? head[1] : head.join(';');
+      // A loop up to a fixed number (e.g. d <= 3) does not grow with n.
+      if (RegExp(r'^[^<>]*<=?\s*\d+\s*$').hasMatch(cond)) continue;
+      loops++;
+      final sqrtBound = bound.hasMatch(cond) ||
+          roots.any((r) => RegExp('<=?\\s*$r\\b').hasMatch(cond));
+      if (!sqrtBound) return false;
+    }
+    return loops > 0;
   }
 
   /// Detect a loop that shrinks its range geometrically:

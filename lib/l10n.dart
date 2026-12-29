@@ -24,6 +24,10 @@ class L {
   /// Pick between a Spanish and an English string.
   String pick(String es, String en) => isEs ? es : en;
 
+  String notebookHatRule(int caps) => pick(
+      'Abrí el nivel en C++ desde el cuaderno y ganá en el primer combate de la visita. Si el Profe pregunta, ganás 3 gorritos si te equivocás o $caps si acertás. Si ya tenés 3, podés volver por los 2 que faltan. Sin pregunta, ganás $caps con 3 estrellas. Máximo: $caps extra por nivel.',
+      'Open the C++ level from the notebook and win the first battle of your visit. If the coach asks a question, earn 3 caps for a wrong answer or $caps for a correct one. Already have 3? Come back for the remaining 2. Without a question, earn $caps with 3 stars. Limit: $caps extra per level.');
+
   /// Pick between two lists of strings.
   List<String> pickList(List<String> es, List<String> en) => isEs ? es : en;
 
@@ -244,6 +248,10 @@ class L {
     'bigo_lesson': {'es': 'Lección del profe', 'en': "Teacher's lesson"},
     'tip_quiz_option': {'es': 'Elegí tu respuesta', 'en': 'Pick your answer'},
     'notebook': {'es': 'Cuaderno de errores', 'en': 'Error notebook'},
+    'notebook_practice': {
+      'es': 'Volvé al cuaderno de errores y practicá las veces que necesites.',
+      'en': 'Come back to the error notebook and practice as often as you need.'
+    },
     'tip_notebook': {
       'es': 'Cuaderno de errores: niveles perdidos que vuelven para repasar',
       'en': 'Error notebook: lost levels that come back for review'
@@ -334,10 +342,6 @@ class L {
     'tip_music': {
       'es': 'Sonido: volumen de la música y de los gatos',
       'en': 'Sound: music and cat volume'
-    },
-    'tip_halloween': {
-      'es': 'Evento de Halloween por tiempo limitado',
-      'en': 'Limited-time Halloween event'
     },
     'sound_title': {'es': 'Sonido', 'en': 'Sound'},
     'tip_account': {

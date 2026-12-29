@@ -12,9 +12,10 @@ class ObiRun {
 /// Compiles `<file>.h + <file>.cpp + grader` as one program on the real
 /// g++ judge, mimicking `g++ -std=c++20 -O2 -o x grader.cpp x.cpp`.
 class ObiJudge {
-  ObiJudge(this.task);
+  ObiJudge(this.task, {RemoteRunner? runner})
+      : _runner = runner ?? RemoteRunner();
   final ObiTask task;
-  final RemoteRunner _runner = RemoteRunner();
+  final RemoteRunner _runner;
 
   void warm() => _runner.warm();
   void dispose() => _runner.dispose();
@@ -75,8 +76,11 @@ class ObiJudge {
   /// Judges every case of subtask [i]; ok only if all cases match.
   Future<ObiRun> judgeSubtask(String code, int i) async {
     final tests = task.subtasks[i].tests;
+    if (task.batch == null) {
+      return (await _separateCases(code, [task.subtasks[i]])).single;
+    }
     final input = '${tests.length}\n${tests.map((t) => t[0]).join('\n')}\n';
-    final r = await _run(code, task.batch, input);
+    final r = await _run(code, task.batch!, input);
     if (!r.ok) return r;
     final got = r.output.split('\n');
     for (var j = 0; j < tests.length; j++) {
@@ -92,6 +96,7 @@ class ObiJudge {
   /// process with its own time limit, so a slow last subtask (TLE) does not
   /// sink the points of the easier ones.
   Future<List<ObiRun>> judgeAll(String code) async {
+    if (task.batch == null) return _separateCases(code, task.subtasks);
     final sol = _strip(code);
     final src = '${task.header}\n$sol\n${task.batch}';
     final lines = '\n'.allMatches(sol).length + 1;
@@ -105,6 +110,35 @@ class ObiJudge {
       for (var i = 0; i < task.subtasks.length; i++)
         _check(rs[i], task.subtasks[i].tests, lines),
     ];
+  }
+
+  Future<List<ObiRun>> _separateCases(
+      String code, List<ObiSubtask> groups) async {
+    final sol = _strip(code);
+    final src = '${task.header}\n$sol\n${_graderMain()}';
+    final results = await _runner.runBatch(
+        src,
+        [
+          for (final group in groups)
+            for (final test in group.tests) '${test[0]}\n'
+        ],
+        timeout: const Duration(seconds: 3));
+    var offset = 0;
+    final checked = <ObiRun>[];
+    for (final group in groups) {
+      ObiRun? failure;
+      for (var i = 0; i < group.tests.length; i++) {
+        final r = results[offset++];
+        if (!r.ok) {
+          failure ??= _check(r, const [], sol.split('\n').length);
+        } else if (r.output.trim() != group.tests[i][1].trim()) {
+          failure ??=
+              ObiRun(ok: false, output: r.output, error: 'wrong|${i + 1}');
+        }
+      }
+      checked.add(failure ?? const ObiRun(ok: true));
+    }
+    return checked;
   }
 
   ObiRun _check(RunOutput r, List<List<String>> tests, int lines) {

@@ -1,8 +1,12 @@
 import '../data/expert_solutions.dart';
+import '../data/math_terms.dart';
 import '../data/topic_tutorials.dart';
+import '../data/topic_videos.dart';
 import '../data/worked_examples.dart';
 import 'expert_screen.dart';
 import 'mode_intro.dart';
+import 'topic_video.dart';
+
 import 'hat_celebration.dart';
 import '../data/problem_texts.dart';
 import '../data/ref_solutions.dart';
@@ -38,6 +42,7 @@ import '../services/sfx.dart';
 import '../services/tweaks.dart';
 import 'blocks_editor.dart';
 import 'code_editor.dart';
+import 'christmas_scene.dart';
 import 'coin.dart';
 import 'keyboard_scroll.dart';
 import 'level_intro.dart';
@@ -46,13 +51,16 @@ import '../data/complexity.dart';
 import '../data/profe_talks.dart';
 import '../data/challenges.dart';
 import 'golden_card.dart';
-import '../data/halloween.dart';
+import '../data/christmas.dart';
 import '../data/grader_specs.dart';
+import 'gemini_tutor.dart';
 import 'professor.dart';
 import 'results.dart';
 import 'theme.dart';
 import 'victory.dart';
 import 'widgets.dart';
+
+enum _QuizResult { notAsked, skipped, correct, incorrect }
 
 /// The battle screen: mission briefing + editor + run/judge.
 class LevelScreen extends StatefulWidget {
@@ -61,12 +69,18 @@ class LevelScreen extends StatefulWidget {
     required this.level,
     this.examMode = false,
     this.bonus = false,
+    this.notebook = false,
   });
   final Level level;
 
   /// Golden Bonus: a spaced review of a level already beaten, paid with
   /// a golden cat card.
   final bool bonus;
+
+  /// Opened from the error notebook: bonus Gorritos, at most
+  /// [kNotebookMaxHints] hints and no surprise free hints.
+  final bool notebook;
+  static const kNotebookMaxHints = 2;
 
   /// Olympiad-style contest: no coach hints, pure pressure.
   final bool examMode;
@@ -418,7 +432,7 @@ class _LevelScreenState extends State<LevelScreen>
     }
     if (_dynHint == null) {
       return l.pick(
-          'El camino completo, paso a paso:\n$steps\nEscribí un paso por vez y probá con Correr.',
+          'El camino completo, paso a paso:\n$steps\nEscribí un paso por vez y probá con Ejecutar.',
           'The whole path, step by step:\n$steps\nWrite one step at a time and try Run.');
     }
     return l.pick('Mirando tu código: $_dynHint\n\nEl camino:\n$steps',
@@ -437,6 +451,9 @@ class _LevelScreenState extends State<LevelScreen>
   /// the path (or what is missing), then the code little by little: the
   /// skeleton with blanks, half of the blanks filled, and the whole
   /// solution with two small pieces left.
+  int get _hintCap =>
+      widget.notebook ? LevelScreen.kNotebookMaxHints : Progress.kMaxHints;
+
   List<String> _hintList(L l) {
     final own = _ownHints(l);
     final out = [_whatHint(l), _pathHint(l, own)];
@@ -444,12 +461,12 @@ class _LevelScreenState extends State<LevelScreen>
     final almost = refAlmost(widget.level.id);
     if (skel == null || almost == null) {
       out.addAll(own.skip(4));
-      return out.take(Progress.kMaxHints).toList();
+      return out.take(_hintCap).toList();
     }
     final half = refHalf(widget.level.id);
     return [
       ...out,
-      l.pick('Te muestro el esqueleto del código. Completá cada ___ y probá con Correr.',
+      l.pick('Te muestro el esqueleto del código. Completá cada ___ y probá con Ejecutar.',
               'Here is the skeleton of the code. Fill in each ___ and try Run.') +
           _codeSep +
           skel,
@@ -462,7 +479,7 @@ class _LevelScreenState extends State<LevelScreen>
               'Almost all the code: only the ___ are missing. Think what goes there before copying!') +
           _codeSep +
           almost,
-    ].take(Progress.kMaxHints).toList();
+    ].take(_hintCap).toList();
   }
 
   bool get _hybrid => widget.level.mode == EditorMode.hybrid && _grader == null;
@@ -483,6 +500,7 @@ class _LevelScreenState extends State<LevelScreen>
         'mode': widget.level.mode.name,
         'boss': widget.level.boss,
         'solved_before': Progress.instance.of(widget.level.id).solved,
+        'notebook': widget.notebook,
         if (Tweaks.instance.has('hint1', widget.level.id)) 'tweak_hint1': true,
         if (Tweaks.instance.has('harder', widget.level.id))
           'tweak_harder': true,
@@ -511,8 +529,9 @@ class _LevelScreenState extends State<LevelScreen>
     });
     // Clips this level may show: welcome, fail, victory, encouragement,
     // plus the next unseen cats. Fetched now so they play without lag.
+    if (_welcomeCat != null) MemeBurst.warm([_welcomeCat]);
     MemeBurst.warm(
-      kCats
+      Progress.instance.collectionCats
           .where(
             (c) =>
                 kCommonPool.contains(c.id) ||
@@ -527,13 +546,10 @@ class _LevelScreenState extends State<LevelScreen>
           )
           .take(14),
     );
-    final isEvent = Halloween.isEventLevel(widget.level.id);
     if (widget.level.boss) {
-      Sfx.boss(isEvent
-          ? 'hw'
-          : RegExp(r'^(w\d+)l').firstMatch(widget.level.id)?.group(1) ?? '');
-    } else if (isEvent) {
-      Sfx.spooky();
+      Sfx.boss(widget.level.id);
+    } else if (isChristmasLevel(widget.level.id)) {
+      Sfx.carol(widget.level.id);
     } else {
       final w = worldOf(widget.level);
       // Normal worlds keep the classic battle loop; only the special
@@ -544,16 +560,38 @@ class _LevelScreenState extends State<LevelScreen>
         Sfx.level(w.id, w.levels.indexOf(widget.level));
       }
     }
-    // Every visit (or retry) starts clean: no leftover code from
-    // the previous attempt. Paid hints stay unlocked.
+    // A normal visit resumes: the code that won a solved level, or the
+    // draft left in an unsolved one. Exams, the notebook and the Bonus
+    // start clean. Paid hints stay unlocked.
     _roots = blocksFromJson(null);
     _savedCode = _starter;
     _promotedToCode = _codeOnly;
+    if (!widget.examMode && !widget.notebook && !widget.bonus) {
+      final lp = Progress.instance.of(widget.level.id);
+      // With a grader spec, a program with main() is cin/cout format and
+      // one without is grader format: only resume the current one.
+      final hasSpec = kGraderSpecs.containsKey(widget.level.id);
+      final (code, blocks) = lp.resumeCode(
+          fits: hasSpec
+              ? (c) => RegExp(r'\bmain\s*\(').hasMatch(c) == (_grader == null)
+              : null);
+      if (blocks != null && blocks.isNotEmpty && _usesBlocks) {
+        _roots = blocksFromJson(blocks);
+        _promotedToCode = false;
+      } else if (code.trim().isNotEmpty &&
+          (_codeOnly || code != blocksToCode(_roots))) {
+        _savedCode = code;
+        if (_usesBlocks) _promotedToCode = true;
+      }
+    }
     _hintsShown = Progress.instance.of(widget.level.id).hintsBought;
     if (_hintsShown < 1 && Tweaks.instance.has('hint1', widget.level.id)) {
       _hintsShown = 1;
     }
-    _tabController = TabController(length: _hybrid ? 2 : 1, vsync: this);
+    _tabController = TabController(
+        length: _hybrid ? 2 : 1,
+        initialIndex: _hybrid && _promotedToCode ? 1 : 0,
+        vsync: this);
   }
 
   Future<void> _introDone() async {
@@ -576,10 +614,14 @@ class _LevelScreenState extends State<LevelScreen>
       if (!mounted) return;
     }
     // New topic: the Profe explains it first, then the worked example.
-    if (!widget.examMode &&
-        !widget.bonus &&
-        !Progress.instance.of(widget.level.id).solved) {
-      await showTopicTutorial(context, widget.level.id);
+    // The video offer also runs for solved levels: its versioned once-only
+    // key decides, so a remade video is offered again when reopening.
+    if (!widget.examMode && !widget.bonus) {
+      if (!Progress.instance.of(widget.level.id).solved) {
+        await showTopicTutorial(context, widget.level.id);
+        if (!mounted) return;
+      }
+      await maybeShowTopicVideo(context, widget.level.id);
       if (!mounted) return;
     }
     if (_autoExample case final ex?) {
@@ -615,7 +657,7 @@ class _LevelScreenState extends State<LevelScreen>
     }
     if (!_welcomeShown) {
       _welcomeShown = true;
-      final v = _cat('vibing');
+      final v = _welcomeCat;
       if (v != null && mounted) MemeBurst.show(context, v);
     }
     _lastActivity = DateTime.now();
@@ -639,6 +681,7 @@ class _LevelScreenState extends State<LevelScreen>
     }
     _stuckSec = 0;
     if (_freeHints < _maxFreeHints &&
+        !widget.notebook &&
         !Tweaks.instance.has('harder', widget.level.id)) {
       _offerFreeHint();
     } else {
@@ -768,8 +811,9 @@ class _LevelScreenState extends State<LevelScreen>
     _openLevels--;
     if (_openLevels <= 0) {
       _openLevels = 0;
-      // Back to the event screen keeps the spooky music.
-      Halloween.isEventLevel(widget.level.id) ? Sfx.spooky() : Sfx.menu();
+      isChristmasLevel(widget.level.id)
+          ? Sfx.carol(widget.level.id)
+          : Sfx.menu();
     }
     super.dispose();
   }
@@ -837,6 +881,7 @@ class _LevelScreenState extends State<LevelScreen>
               level: widget.level,
               examMode: widget.examMode,
               bonus: widget.bonus,
+              notebook: widget.notebook,
             ),
           ));
         },
@@ -853,6 +898,8 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   void _persist() {
+    // Clean-start visits must not overwrite the draft kept for the map.
+    if (widget.examMode || widget.notebook || widget.bonus) return;
     Progress.instance.saveCode(
       widget.level.id,
       _currentCode,
@@ -1084,8 +1131,16 @@ class _LevelScreenState extends State<LevelScreen>
 
     // Three visible stars: win, the habit star (alternates per level:
     // tested before fighting / explained to the Profe), level challenge.
-    final habit = habitIsQuiz(widget.level)
-        ? (widget.examMode || await _habitQuiz())
+    final hasQuiz = habitIsQuiz(widget.level);
+    final quiz =
+        hasQuiz && !widget.examMode ? await _habitQuiz() : _QuizResult.notAsked;
+    final quizCorrect = switch (quiz) {
+      _QuizResult.correct => true,
+      _QuizResult.incorrect => false,
+      _ => null
+    };
+    final habit = hasQuiz
+        ? quiz == _QuizResult.correct || quiz == _QuizResult.notAsked
         : _triedSample;
     if (!mounted) return;
     final challenge = challengeMet(
@@ -1118,14 +1173,41 @@ class _LevelScreenState extends State<LevelScreen>
       codeMode: !_usesBlocks || _promotedToCode,
       boss: widget.level.boss,
       mask: mask,
+      notebook: widget.notebook,
     );
+    if (widget.notebook &&
+        !Progress.instance.lastRedoScheduled &&
+        Progress.instance.of(widget.level.id).starMask & Progress.kRedoBit !=
+            0) {
+      Cloud.instance.log('redo_win', levelId: widget.level.id, data: {
+        'stage': Progress.instance.of(widget.level.id).reviewStage,
+        'hints_seen': math.min(_hintsShown, _hintCap),
+        'stars': stars,
+      });
+    }
+    if (Progress.instance.lastRedoScheduled) {
+      Cloud.instance.log('redo_scheduled', levelId: widget.level.id, data: {
+        'hints': Progress.instance.of(widget.level.id).hintsBought,
+      });
+    }
     final newCats = rewardCat
         ? Progress.instance.checkCatUnlocks()
         : Progress.instance.checkCatUnlocks(milestonesOnly: true);
-    // Gorrito Gatuno: 3 stars on the first battle of the visit.
-    final hat = stars == 3 &&
-        _attemptsThisSession == 1 &&
-        Progress.instance.awardHat(widget.level.id);
+    final hats = Progress.instance.awardWinHats(widget.level.id,
+        firstBattle: _attemptsThisSession == 1,
+        stars: stars,
+        notebook: widget.notebook,
+        quizCorrect: quizCorrect);
+    if (widget.notebook) {
+      Cloud.instance.log('notebook_reward', levelId: widget.level.id, data: {
+        'attempt': _attemptsThisSession,
+        'stars': stars,
+        'quiz_correct': quizCorrect,
+        'notebook_caps': hats.notebook,
+        'regular_caps': hats.regular,
+      });
+    }
+    final gift = !replay && Progress.instance.claimNewLevelGift();
     if (wasReview) {
       Cloud.instance.log(
         'review_done',
@@ -1136,7 +1218,8 @@ class _LevelScreenState extends State<LevelScreen>
     // One golden card per day: a replayed Fight inside the same bonus
     // visit (bonusLevelId is null once today's card was paid) earns none.
     final golden = bonusEligible
-        ? Progress.instance.awardGoldenCard([for (final c in kCats) c.id])
+        ? Progress.instance.awardGoldenCard(
+            [for (final c in Progress.instance.collectionCats) c.id])
         : null;
     if (golden != null) {
       Cloud.instance.log(
@@ -1151,22 +1234,64 @@ class _LevelScreenState extends State<LevelScreen>
     // One cat per win at most: a new Gatoteca cat replaces the sticker.
     final winCat = rewardCat && newCats.isEmpty ? _victoryCat(stars) : null;
     if (winCat != null) Progress.instance.markSeen(winCat.id);
+    var advance = false;
     await VictoryOverlay.show(
       context,
       stars: Progress.instance.of(widget.level.id).stars,
       xpEarned: earned,
       coinsEarned: Progress.instance.lastCoinsEarned,
+      hats: hats.regular + hats.notebook + (gift ? Progress.kGiftHats : 0),
+      hatsNote: _attemptsThisSession > 1
+          ? L.instance.pick('Los gorritos se ganan en la primera batalla.',
+              'Caps are earned on the first battle.')
+          : widget.notebook
+              ? L.instance.pick(
+                  quizCorrect == null && stars < 3
+                      ? 'En el cuaderno se ganan respondiendo al Profe o con 3 estrellas.'
+                      : 'Este repaso ya está cobrado.',
+                  quizCorrect == null && stars < 3
+                      ? 'Notebook caps need the Professor’s question or 3 stars.'
+                      : 'This review is already paid.')
+              : stars < 3
+                  ? L.instance.pick(
+                      'El gorrito del nivel se gana con 3 estrellas en esta batalla.',
+                      'The level cap needs 3 stars in this battle.')
+                  : L.instance.pick('Ya tenías el gorrito de este nivel.',
+                      'You already had this level’s cap.'),
       hasNext: next != null,
       cat: winCat,
+      eventReward: isChristmasLevel(widget.level.id)
+          ? Column(mainAxisSize: MainAxisSize.min, children: [
+              if (!replay &&
+                  kChristmasLevels.every(
+                      (l) => Progress.instance.levels[l.id]?.solved == true))
+                const ChristmasScene(finale: true),
+              ChristmasLights(newLight: replay ? null : widget.level.id),
+            ])
+          : null,
       report: report,
       complexity: Complexity.analyze(_currentCode),
-      onNext: () {
-        Navigator.pushReplacement(context, levelRoute(next!));
-      },
+      onNext: () => advance = true,
     );
-    if (hat && mounted) {
+    if (!mounted) return;
+    if (!advance) await showCatNotices(context);
+    if (!mounted) return;
+    if (hats.regular + hats.notebook > 0 && mounted) {
+      await HatCelebration.showLevelReward(context,
+          regular: hats.regular,
+          notebook: hats.notebook,
+          total: Progress.instance.hats);
+      if (!mounted) return;
+    }
+    if (gift && mounted) {
+      const n = Progress.kGiftHats;
+      final total = Progress.instance.hats;
       await HatCelebration.show(context,
-          coins: Progress.kHatCoins, total: Progress.instance.hats);
+          hats: n,
+          title: L.instance.pick('¡$n GORRITOS DE REGALO!', '$n GIFT CAPS!'),
+          subtitle: L.instance.pick(
+              '¡Por terminar un problema nuevo! Llevás $total 🧢',
+              'For finishing a new problem! $total 🧢 so far'));
       if (!mounted) return;
     }
     if (Progress.instance.lastChallengeBonus > 0 && mounted) {
@@ -1178,12 +1303,18 @@ class _LevelScreenState extends State<LevelScreen>
       ]);
       if (!mounted) return;
     }
-    if (!challenge && _challengeMisses == 2 && mounted && !widget.examMode) {
+    if (!challenge &&
+        _challengeMisses == 2 &&
+        lpWin.stars < 3 &&
+        mounted &&
+        !widget.examMode) {
       await ProfessorDialog.show(context, challengeHelp(widget.level));
       if (!mounted) return;
     }
     if (golden != null && mounted) {
       await GoldenCardDialog.show(context, golden);
+      if (!mounted) return;
+      await claimGoldenPrize(context);
       if (!mounted) return;
     }
     if (hadFails && mounted && !widget.examMode) {
@@ -1208,20 +1339,8 @@ class _LevelScreenState extends State<LevelScreen>
       await ExpertScreen.show(context, expert);
       if (!mounted) return;
     }
-    // New cats AFTER the victory: one video, the rest are summed up
-    // so a pile of pop-ups never covers the game.
-    if (newCats.isNotEmpty && mounted) {
-      final more = newCats.length - 1;
-      await MemeBurst.show(
-        context,
-        newCats.first,
-        captionEs: more == 0
-            ? '¡Gato nuevo en tu Gatoteca!'
-            : '¡Gato nuevo! Y $more más te esperan en la Gatoteca',
-        captionEn: more == 0
-            ? 'New cat in your Cat-dex!'
-            : 'New cat! And $more more are waiting in your Cat-dex',
-      );
+    if (advance && mounted && ModalRoute.isCurrentOf(context) == true) {
+      Navigator.pushReplacement(context, levelRoute(next!));
     }
   }
 
@@ -1232,7 +1351,7 @@ class _LevelScreenState extends State<LevelScreen>
   bool _triedSample = false;
 
   /// "Explain it to the Profe": pick what the code prints for sample 1.
-  Future<bool> _habitQuiz() async {
+  Future<_QuizResult> _habitQuiz() async {
     final l = L.instance;
     final pt = _problem;
     if (pt != null && l.isEs && pt.opts.length >= 3) return _reasonQuiz(pt);
@@ -1248,7 +1367,7 @@ class _LevelScreenState extends State<LevelScreen>
             t.output.trim().length <= 30 &&
             !t.output.trim().contains('\n'))
         .toList();
-    if (fresh.isEmpty) return true;
+    if (fresh.isEmpty) return _QuizResult.notAsked;
     final s = fresh[math.Random().nextInt(fresh.length)];
     final right = s.output.trim();
     final n = int.tryParse(right);
@@ -1259,7 +1378,7 @@ class _LevelScreenState extends State<LevelScreen>
             if (reversed != right) reversed,
             if (right.toLowerCase() != right) right.toLowerCase(),
           ];
-    if (wrongs.isEmpty) return true;
+    if (wrongs.isEmpty) return _QuizResult.notAsked;
     final opts = {right, ...wrongs}.toList()..shuffle();
     final pick = await showDialog<String>(
       context: context,
@@ -1299,6 +1418,7 @@ class _LevelScreenState extends State<LevelScreen>
         ],
       ),
     );
+    if (pick == null || !mounted) return _QuizResult.skipped;
     final ok = pick == right;
     Cloud.instance.log('habit_quiz',
         levelId: widget.level.id, data: {'ok': ok, 'input': s.input.trim()});
@@ -1309,12 +1429,13 @@ class _LevelScreenState extends State<LevelScreen>
             'Close, kitty 😼. It prints $right. Trace your code with a finger, like a cat chasing a laser!'),
       ]);
     }
-    return ok;
+    return ok ? _QuizResult.correct : _QuizResult.incorrect;
   }
 
   /// "¿Qué hace tu código?": pick the sentence that describes it (3–4
   /// text options) or, if he prefers, write how he reasoned.
-  Future<bool> _reasonQuiz(ProblemText pt) async {
+  Future<_QuizResult> _reasonQuiz(ProblemText pt,
+      {bool afterWriting = false}) async {
     const write = '\u0000write';
     final right = pt.opts.first;
     final opts = [...pt.opts]..shuffle();
@@ -1350,25 +1471,35 @@ class _LevelScreenState extends State<LevelScreen>
                       ),
                     ),
                   ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Tooltip(
-                    message: 'Escribir con tus palabras cómo lo pensaste',
-                    child: TextButton(
-                      onPressed: () => Navigator.pop(c, write),
-                      child: const Text('✍️ Prefiero escribirlo'),
+                if (!afterWriting)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Tooltip(
+                      message: 'Escribir con tus palabras cómo lo pensaste',
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(c, write),
+                        child: Text(widget.notebook
+                            ? '✍️ Escribir primero, elegir después'
+                            : '✍️ Prefiero escribirlo'),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
         ),
       ),
     );
-    if (!mounted) return false;
+    if (!mounted || pick == null) return _QuizResult.skipped;
     if (pick == write) {
       final text = await _writeReasoning();
+      if (!mounted) return _QuizResult.skipped;
+      if (widget.notebook) {
+        if (text == null) return _QuizResult.skipped;
+        Cloud.instance.log('habit_reasoning',
+            levelId: widget.level.id, data: {'len': text.length});
+        return _reasonQuiz(pt, afterWriting: true);
+      }
       final ok = text != null;
       Cloud.instance.log('habit_quiz', levelId: widget.level.id, data: {
         'ok': ok,
@@ -1382,13 +1513,13 @@ class _LevelScreenState extends State<LevelScreen>
               'mandarlo.',
         ]);
       }
-      return ok;
+      return ok ? _QuizResult.correct : _QuizResult.skipped;
     }
     final ok = pick == right;
     Cloud.instance.log('habit_quiz', levelId: widget.level.id, data: {
       'ok': ok,
       'mode': 'pick',
-      'pick': pt.opts.indexOf(pick ?? ''),
+      'pick': pt.opts.indexOf(pick),
     });
     if (!ok && mounted) {
       await ProfessorDialog.show(context, [
@@ -1396,7 +1527,7 @@ class _LevelScreenState extends State<LevelScreen>
             'paso a paso con el dedo, como gato persiguiendo un láser.',
       ]);
     }
-    return ok;
+    return ok ? _QuizResult.correct : _QuizResult.incorrect;
   }
 
   Future<String?> _writeReasoning() {
@@ -1554,6 +1685,10 @@ class _LevelScreenState extends State<LevelScreen>
     return pool[math.Random().nextInt(pool.length)];
   }
 
+  /// The welcome clip: a random cat he has already won (any starter cat
+  /// before the first one).
+  late final CatMeme? _welcomeCat = welcomeCat(Progress.instance);
+
   /// Owned cats, plus starter ('always') cats that are free to show.
   CatMeme? _cat(String id) {
     for (final c in kCats) {
@@ -1632,10 +1767,12 @@ class _LevelScreenState extends State<LevelScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        Halloween.isEventLevel(lv.id)
-                            ? '🎃 Halloween · ${lv.boss ? l.t('boss') : '${l.t('level')} ${kHalloweenLevels.indexWhere((e) => e.id == lv.id) + 1}'}'
-                            : '${l.t('world')} ${w == null ? '' : kWorlds.indexOf(w) + 1}'
-                                ' · ${lv.boss ? l.t('boss') : '${l.t('level')} ${levelIndexInWorld(lv) + 1}'}',
+                        lv.id.startsWith('claw')
+                            ? '🕹️ ${l.pick('Garra · Problema legendario', 'Claw · Legendary problem')}'
+                            : isChristmasLevel(lv.id)
+                                ? '🎄 ${l.pick('Navidad', 'Christmas')} · ${lv.boss ? l.t('boss') : '${l.t('level')} ${kChristmasLevels.indexWhere((e) => e.id == lv.id) + 1}'}'
+                                : '${l.t('world')} ${w == null ? '' : kWorlds.indexOf(w) + 1}'
+                                    ' · ${lv.boss ? l.t('boss') : '${l.t('level')} ${levelIndexInWorld(lv) + 1}'}',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -1653,6 +1790,13 @@ class _LevelScreenState extends State<LevelScreen>
               ],
             ),
             actions: [
+              if (topicVideoFor(lv.id) != null && !widget.examMode)
+                IconButton(
+                  tooltip:
+                      l.pick('Ver el video del tema', 'Watch the topic video'),
+                  icon: const Text('🎬', style: TextStyle(fontSize: 20)),
+                  onPressed: () => watchTopicVideo(context, lv.id),
+                ),
               if (topicTutorialFor(lv.id) != null && !widget.examMode)
                 IconButton(
                   tooltip: l.pick(
@@ -1748,6 +1892,71 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
+  /// The statement as shown on screen, in Spanish, for the tutor.
+  String get _tutorProblem {
+    final lv = widget.level;
+    return [
+      lv.titleEs,
+      _problem?.es ?? (_grader?.storyEs ?? lv.storyEs),
+      _grader?.es ?? lv.statementEs,
+      if (_grader == null) ...[
+        if (lv.inputEs.isNotEmpty) 'Entrada: ${lv.inputEs}',
+        if (lv.outputEs.isNotEmpty) 'Salida: ${lv.outputEs}',
+        for (final s in lv.samples)
+          'Ejemplo:\nentrada:\n${s.input}\nsalida:\n${s.output}',
+      ],
+    ].where((t) => t.isNotEmpty).join('\n\n');
+  }
+
+  Widget _mathTerms() {
+    final l = L.instance;
+    final lv = widget.level;
+    final text = [
+      l.pick(_problem?.es ?? (_grader?.storyEs ?? lv.storyEs),
+          _grader?.storyEn ?? lv.storyEn),
+      _grader != null
+          ? l.pick(_grader.es, _grader.en)
+          : l.pick(lv.statementEs, lv.statementEn),
+      l.pick(lv.titleEs, lv.titleEn),
+    ].join(' ');
+    final terms = mathTermsIn(text);
+    if (terms.isEmpty) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.black26,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppTheme.accent.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.pick('📐 Palabras de matemática', '📐 Math words'),
+              style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.accent)),
+          for (final t in terms)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: '${l.pick(t.es, t.en)}: ',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  TextSpan(text: l.pick(t.whatEs, t.whatEn)),
+                ]),
+                style: const TextStyle(
+                    fontSize: 13, height: 1.35, color: AppTheme.textHi),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _missionCard() {
     final l = L.instance;
     final lv = widget.level;
@@ -1777,6 +1986,7 @@ class _LevelScreenState extends State<LevelScreen>
             style: const TextStyle(
                 fontSize: 13, height: 1.35, color: AppTheme.textLo),
           ),
+          _mathTerms(),
           if (_grader != null) ...[
             const SizedBox(height: 8),
             Container(
@@ -2038,6 +2248,21 @@ class _LevelScreenState extends State<LevelScreen>
               onPressed: () => openLeadIn(context, widget.level),
               icon: const Icon(Icons.stairs_outlined, size: 16),
               label: Text(l.pick('No sé', 'I don\'t know')),
+            ),
+          ),
+        if (!widget.examMode && Cloud.configured)
+          Tooltip(
+            message: l.pick('Un tutor que te guía con preguntas',
+                'A tutor that guides you with questions'),
+            child: OutlinedButton.icon(
+              onPressed: () => openGeminiTutor(context,
+                  level: widget.level,
+                  notebook: widget.notebook,
+                  problem: widget.notebook ? '' : _tutorProblem,
+                  code: () => _currentCode,
+                  fails: () => _failStreak),
+              icon: const Text('✨'),
+              label: Text(l.pick('Preguntar a Gemini', 'Ask Gemini')),
             ),
           ),
         if (_failStreak >= 3 && !widget.examMode)
@@ -2610,7 +2835,23 @@ bool autoRemoteJudge(Level level) {
   if (level.mode != EditorMode.code) return false;
   // USACO problems need vector/string/<algorithm>, which the browser
   // engine lacks: always judge them with real g++.
-  if (RegExp(r'^u[be]\d').hasMatch(level.id)) return true;
+  if (RegExp(r'^u[be]\d|^claw').hasMatch(level.id)) return true;
   final m = RegExp(r'^w(\d+)l').firstMatch(level.id);
   return m != null && int.parse(m.group(1)!) >= 6;
+}
+
+/// Random owned cat for the level's welcome burst; `vibing` until the
+/// first one is won.
+CatMeme? welcomeCat(Progress p, [math.Random? rng]) {
+  final won = [
+    for (final c in p.collectionCats)
+      if (p.unlockedCats.contains(c.id)) c
+  ];
+  if (won.isEmpty) {
+    for (final c in kCats) {
+      if (c.id == 'vibing') return c;
+    }
+    return null;
+  }
+  return won[(rng ?? math.Random()).nextInt(won.length)];
 }

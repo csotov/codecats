@@ -246,7 +246,7 @@ class _ContestScreenState extends State<ContestScreen> {
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor:
-              solved ? AppTheme.good.withOpacity(0.15) : AppTheme.bgAlt,
+              solved ? AppTheme.good.withValues(alpha: 0.15) : AppTheme.bgAlt,
           child: solved
               ? const Icon(Icons.check, color: AppTheme.good)
               : Text('${i + 1}',

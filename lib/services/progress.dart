@@ -6,9 +6,12 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'claw.dart';
 import 'cloud.dart';
 
 import '../data/cats.dart';
+import '../data/christmas.dart';
+import '../data/halloween.dart';
 import '../data/worlds.dart';
 import '../models.dart';
 
@@ -23,6 +26,7 @@ class LevelProgress {
     this.code = '',
     this.blocksJson,
     this.failDay = 0,
+    this.failAt = 0,
     this.reviewStage = 0,
     this.reviewDue = 0,
     this.starMask = 0,
@@ -43,6 +47,9 @@ class LevelProgress {
   /// ladder (0 = failed and not yet beaten, 1 = beaten, review in 3 days,
   /// 2 = reviewed, again in 10 days, 3 = done) with its due epoch day.
   int failDay;
+
+  /// Epoch ms of the last fail, to order same-day fails when syncing.
+  int failAt;
   int reviewStage;
   int reviewDue;
 
@@ -63,6 +70,7 @@ class LevelProgress {
         'c': code,
         if (blocksJson != null) 'b': blocksJson,
         if (failDay > 0) 'fd': failDay,
+        if (failAt > 0) 'fa': failAt,
         if (reviewStage > 0) 'rs': reviewStage,
         if (reviewDue > 0) 'rv': reviewDue,
         if (starMask > 0) 'sm': starMask,
@@ -75,6 +83,7 @@ class LevelProgress {
         attempts: (j['a'] as num?)?.toInt() ?? 0,
         hintUsed: j['h'] == true,
         failDay: (j['fd'] as num?)?.toInt() ?? 0,
+        failAt: (j['fa'] as num?)?.toInt() ?? 0,
         reviewStage: (j['rs'] as num?)?.toInt() ?? 0,
         reviewDue: (j['rv'] as num?)?.toInt() ?? 0,
         // Levels won before visible star rules: map old stars onto flags.
@@ -92,6 +101,21 @@ class LevelProgress {
             if (w is Map && w['c'] is String) Map<String, dynamic>.from(w)
         ],
       );
+
+  /// What a new visit opens with: the last winning program of a solved
+  /// level, else the draft left behind (code, blocks). [fits] rejects
+  /// programs written for the other judge format.
+  (String, List<dynamic>?) resumeCode({bool Function(String code)? fits}) {
+    bool ok(String c) => fits == null || fits(c);
+    if (solved && wins.isNotEmpty) {
+      for (final w in wins.reversed) {
+        if (ok(w['c'] as String)) {
+          return (w['c'] as String, w['b'] as List<dynamic>?);
+        }
+      }
+    }
+    return ok(code) ? (code, blocksJson) : ('', null);
+  }
 
   /// Remembers [code] as a winning program (no duplicates; spacing and
   /// blank lines do not count as a difference).
@@ -169,6 +193,38 @@ class Progress extends ChangeNotifier {
 
   /// Cat-meme collection: ids of unlocked cats (see data/cats.dart).
   final Set<String> unlockedCats = {};
+  final Set<String> _announcedCats = {};
+  bool needsCatNotice(String id) =>
+      unlockedCats.contains(id) && !_announcedCats.contains(id);
+  List<CatMeme> get pendingCatNotices =>
+      kCats.where((c) => needsCatNotice(c.id)).toList();
+
+  void acknowledgeCat(String id) {
+    if (!needsCatNotice(id)) return;
+    _announcedCats.add(id);
+    _save();
+    notifyListeners();
+  }
+
+  // Old versions had no receipts. Recover recent dated unlocks, not an
+  // entire collection of old or undated cats on the first upgraded launch.
+  void _restoreCatReceipts(Map<String, dynamic> data) {
+    if (data['catReceipts'] case final List receipts) {
+      _announcedCats.addAll(receipts.whereType<String>());
+      return;
+    }
+    final now = DateTime.now();
+    final cutoff = DateTime(now.year, now.month, now.day - 7);
+    for (final id in (data['cats'] as List? ?? const []).whereType<String>()) {
+      if (unlockedCats.contains(id)) continue;
+      final origin = (data['co'] as Map?)?[id] as String?;
+      final date = DateTime.tryParse(origin?.split('|').last ?? '');
+      if (date == null || date.isBefore(cutoff)) _announcedCats.add(id);
+    }
+  }
+
+  Iterable<CatMeme> get collectionCats => kCats.where(
+      (c) => c.trigger != CatTrigger.halloweenN || unlockedCats.contains(c.id));
 
   /// How each cat was won: `levelId|stars|yyyy-mm-dd` (levelId empty when
   /// it was not tied to a battle). Cats won before this existed have none.
@@ -193,6 +249,9 @@ class Progress extends ChangeNotifier {
 
   /// 'yyyy-mm-dd' of the last day a level was solved.
   String lastSolveDay = '';
+
+  /// Set once [_repairStreakOnce] has run for this profile on this device.
+  bool streakFixed = false;
 
   /// Rotation counters so the professor never repeats his last phrasing.
   final Map<String, int> rot = {};
@@ -248,6 +307,8 @@ class Progress extends ChangeNotifier {
   /// Side tracks (lab, lead-ins, world closings, Coder round) do not
   /// count toward campaign totals.
   static bool _offCampaign(String id) =>
+      id.startsWith('xmas') ||
+      id.startsWith('claw') ||
       id.startsWith('lb') ||
       id.startsWith('fx') ||
       id.startsWith('cr') ||
@@ -394,6 +455,73 @@ class Progress extends ChangeNotifier {
   /// One-off Profe talks (e.g. the Departamental pep talk) stored under
   /// `talk_<id>` so they sync with the rest of the progress.
   bool talkSeen(String id) => mathGym.containsKey('talk_$id');
+
+  bool foundChristmas(String spot) => mathGym.containsKey('xmas26_find_$spot');
+
+  bool findChristmas(String spot) {
+    if (foundChristmas(spot)) return false;
+    mathGym['xmas26_find_$spot'] = [1, 0];
+    _save();
+    notifyListeners();
+    return true;
+  }
+
+  /// Prize for finding every hidden Christmas gift and elf.
+  static const kHuntHats = 5, kHuntCoins = 300;
+  bool get huntPrizeClaimed => mathGym.containsKey('xmas26_hunt_prize');
+
+  /// Pays the hunt prize once every spot in [spots] is found; true if paid.
+  bool claimHuntPrize(Iterable<String> spots) {
+    if (huntPrizeClaimed || !spots.every(foundChristmas)) return false;
+    mathGym['xmas26_hunt_prize'] = [1, 0];
+    coins += kHuntCoins + kHatCoins * kHuntHats;
+    _save();
+    notifyListeners();
+    return true;
+  }
+
+  /// Prize for collecting [kGoldenPrizeCards] golden cards.
+  static const kGoldenPrizeCards = 15, kGoldenPrizeHats = 30;
+
+  /// The claw machine; its counters live in [mathGym] under `claw_`.
+  Claw get claw => Claw(mathGym);
+
+  /// Campaign worlds reached: the furthest one with a solved level.
+  int get clawWorlds {
+    var n = 1;
+    for (final (i, w) in kWorlds.indexed) {
+      if (w.levels.any((l) => levels[l.id]?.solved == true)) n = i + 1;
+    }
+    return n;
+  }
+
+  int get clawPullsLeft => claw.available(_epochDay(DateTime.now()));
+
+  ClawPull? clawPull([math.Random? rnd]) {
+    final r = claw.pull(rnd ?? math.Random(),
+        day: _epochDay(DateTime.now()), worlds: clawWorlds);
+    if (r != null) clawSaved();
+    return r;
+  }
+
+  void clawSaved() {
+    _save();
+    notifyListeners();
+  }
+
+  bool get goldenPrizeClaimed => mathGym.containsKey('golden15_prize');
+
+  /// Pays the golden-card prize once [kGoldenPrizeCards] are collected.
+  bool claimGoldenPrize() {
+    if (goldenPrizeClaimed || goldenCards.length < kGoldenPrizeCards) {
+      return false;
+    }
+    mathGym['golden15_prize'] = [1, 0];
+    coins += kHatCoins * kGoldenPrizeHats;
+    _save();
+    notifyListeners();
+    return true;
+  }
 
   /// Raise the Miaudólares paid for OBI task [id] to [target]; [legacyPaid]
   /// is what the old 1-per-5-points rule already paid. Returns the top-up.
@@ -568,9 +696,11 @@ class Progress extends ChangeNotifier {
     streak = 0;
     dayStreak = 0;
     lastSolveDay = '';
+    streakFixed = false;
     ghostStartDay = 0;
     levels.clear();
     unlockedCats.clear();
+    _announcedCats.clear();
     catOrigin.clear();
     badges.clear();
     equippedBadge = '';
@@ -578,6 +708,9 @@ class Progress extends ChangeNotifier {
     earlyDeadline = 0;
     earlyOfferDay = 0;
     earlyHats = 0;
+    notebookRepeatHats = 0;
+    hatsShown = -1;
+    giftHatsGiven = 0;
     earlyTodayDay = 0;
     earlyWon = false;
     earlyFrom = 0;
@@ -623,6 +756,7 @@ class Progress extends ChangeNotifier {
             kStartCoins + 15 * levels.values.where((p) => p.solved).length;
         dayStreak = (j['dsk'] as num?)?.toInt() ?? 0;
         lastSolveDay = j['rd'] as String? ?? '';
+        streakFixed = j['skf'] == true;
         ghostStartDay = (j['gh'] as num?)?.toInt() ?? 0;
         rot
           ..clear()
@@ -646,6 +780,9 @@ class Progress extends ChangeNotifier {
         earlyDeadline = (j['eo'] as num?)?.toInt() ?? 0;
         earlyOfferDay = (j['eod'] as num?)?.toInt() ?? 0;
         earlyHats = (j['eh'] as num?)?.toInt() ?? 0;
+        notebookRepeatHats = (j['nrh'] as num?)?.toInt() ?? 0;
+        hatsShown = (j['hsn'] as num?)?.toInt() ?? -1;
+        giftHatsGiven = (j['ghg'] as num?)?.toInt() ?? 0;
         earlyTodayDay = (j['etd'] as num?)?.toInt() ?? 0;
         earlyWon = j['ew'] == true;
         earlyFrom = (j['ef'] as num?)?.toInt() ?? 0;
@@ -688,6 +825,7 @@ class Progress extends ChangeNotifier {
         contestIds =
             List.unmodifiable((j['ct'] as List? ?? const []).map((e) => '$e'));
         contestEndMs = (j['cte'] as num?)?.toInt() ?? 0;
+        _restoreCatReceipts(j);
         unlockedCats
           ..clear()
           ..addAll((j['cats'] as List? ?? const []).map((e) => '$e'));
@@ -711,6 +849,7 @@ class Progress extends ChangeNotifier {
         'rd': lastSolveDay,
         'gh': ghostStartDay,
         'cats': unlockedCats.toList(),
+        'catReceipts': _announcedCats.toList(),
         'co': catOrigin,
         'bo': taughtBigO.toList(),
         'rot': rot,
@@ -723,6 +862,9 @@ class Progress extends ChangeNotifier {
         'eo': earlyDeadline,
         'eod': earlyOfferDay,
         'eh': earlyHats,
+        'nrh': notebookRepeatHats,
+        'hsn': hatsShown,
+        'ghg': giftHatsGiven,
         'etd': earlyTodayDay,
         'ew': earlyWon,
         'ef': earlyFrom,
@@ -823,12 +965,19 @@ class Progress extends ChangeNotifier {
   }
 
   void _mergeFrom(Map<String, dynamic> d) {
+    _ensureHatsBase();
     xp = math.max(xp, (d['xp'] as num?)?.toInt() ?? 0);
-    coins = math.max(coins, (d['mc'] as num?)?.toInt() ?? 0);
-    dayStreak = math.max(dayStreak, (d['dsk'] as num?)?.toInt() ?? 0);
-    if ((d['rd'] as String? ?? '').compareTo(lastSolveDay) > 0) {
-      lastSolveDay = d['rd'] as String;
+    var localCoins = coins, remoteCoins = (d['mc'] as num?)?.toInt() ?? 0;
+    // A streak only makes sense next to the day it was counted on.
+    final rd = d['rd'] as String? ?? '';
+    final dsk = (d['dsk'] as num?)?.toInt() ?? 0;
+    if (rd.compareTo(lastSolveDay) > 0) {
+      lastSolveDay = rd;
+      dayStreak = dsk;
+    } else if (rd == lastSolveDay) {
+      dayStreak = math.max(dayStreak, dsk);
     }
+    _restoreCatReceipts(d);
     unlockedCats.addAll(List<String>.from(d['cats'] ?? const []));
     ((d['co'] as Map?) ?? const {}).forEach((k, v) {
       catOrigin.putIfAbsent('$k', () => '$v');
@@ -847,6 +996,10 @@ class Progress extends ChangeNotifier {
       for (var i = 0; i < kHatTrade.length; i++) math.max(hatMade[i], hm[i])
     ];
     earlyHats = math.max(earlyHats, (d['eh'] as num?)?.toInt() ?? 0);
+    notebookRepeatHats = math.max(
+        notebookRepeatHats, (d['nrh'] as num?)?.toInt() ?? 0);
+    hatsShown = math.max(hatsShown, (d['hsn'] as num?)?.toInt() ?? -1);
+    giftHatsGiven = math.max(giftHatsGiven, (d['ghg'] as num?)?.toInt() ?? 0);
     earlyOfferDay = math.max(earlyOfferDay, (d['eod'] as num?)?.toInt() ?? 0);
     final ecl = (d['ecl'] as num?)?.toInt() ?? 0;
     if (ecl > earlyClaimed || earlyLastPrize.isEmpty) {
@@ -865,6 +1018,7 @@ class Progress extends ChangeNotifier {
     earlyAdminDl = math.max(earlyAdminDl, (d['ead'] as num?)?.toInt() ?? 0);
     if (equippedBadge.isEmpty) equippedBadge = d['bde'] as String? ?? '';
     if (!equippedBadge.startsWith('s_')) equippedBadge = '';
+    _repairStreakOnce();
     if (cfHandle.isEmpty) cfHandle = d['cfh'] as String? ?? '';
     if (atcoderUser.isEmpty) atcoderUser = d['acu'] as String? ?? '';
     ((d['sc'] as Map?) ?? const {}).forEach((k, v) {
@@ -881,19 +1035,58 @@ class Progress extends ChangeNotifier {
       lv.forEach((k, v) {
         final r = LevelProgress.fromJson(Map<String, dynamic>.from(v as Map));
         final p = of(k as String);
+        // Keep the old one-cap migration. Current receipts only affect
+        // hats: a smaller receipt does not prove upgrade coins are unspent.
+        if (_notebookCaps(p) == 1 && _notebookCaps(r) == kNotebookBonusHats) {
+          localCoins += (kNotebookBonusHats - 1) * kHatCoins;
+        } else if (_notebookCaps(r) == 1 &&
+            _notebookCaps(p) == kNotebookBonusHats) {
+          remoteCoins += (kNotebookBonusHats - 1) * kHatCoins;
+        }
         p.solved = p.solved || r.solved;
         p.stars = math.max(p.stars, r.stars);
         p.attempts = math.max(p.attempts, r.attempts);
         p.hintsBought = math.max(p.hintsBought, r.hintsBought);
         p.hintUsed = p.hintUsed || r.hintUsed;
-        p.failDay = math.max(p.failDay, r.failDay);
-        p.reviewStage = math.max(p.reviewStage, r.reviewStage);
-        p.reviewDue = math.max(p.reviewDue, r.reviewDue);
+        // The side that just scheduled a redo, or failed most recently,
+        // owns the ladder: an older ladder on the other side must not
+        // cancel it.
+        final localRedo = p.starMask & kRedoBit != 0;
+        final remoteRedo = r.starMask & kRedoBit != 0;
+        if (remoteRedo != localRedo) {
+          if (remoteRedo) {
+            p.failDay = r.failDay;
+            p.failAt = r.failAt;
+            p.reviewStage = r.reviewStage;
+            p.reviewDue = r.reviewDue;
+          }
+        } else if (r.failDay != p.failDay || r.failAt != p.failAt) {
+          if (r.failDay > p.failDay ||
+              (r.failDay == p.failDay && r.failAt > p.failAt)) {
+            p.failDay = r.failDay;
+            p.failAt = r.failAt;
+            p.reviewStage = r.reviewStage;
+            p.reviewDue = r.reviewDue;
+          }
+        } else {
+          p.failDay = math.max(p.failDay, r.failDay);
+          p.failAt = math.max(p.failAt, r.failAt);
+          p.reviewStage = math.max(p.reviewStage, r.reviewStage);
+          p.reviewDue = math.max(p.reviewDue, r.reviewDue);
+        }
         p.starMask |= r.starMask;
+        if (p.code.trim().isEmpty && r.code.trim().isNotEmpty) {
+          p.code = r.code;
+          p.blocksJson = r.blocksJson;
+        }
         for (final w in r.wins) {
           p.addWin(w['c'] as String, blocksJson: w['b'] as List<dynamic>?);
         }
       });
+    }
+    coins = d['mc'] is num ? math.max(localCoins, remoteCoins) : localCoins;
+    if (!d.containsKey('hsn')) {
+      hatsShown = math.max(hatsShown, hats - notebookRepeatHats);
     }
   }
 
@@ -914,8 +1107,10 @@ class Progress extends ChangeNotifier {
           'st': streak,
           'dsk': dayStreak,
           'rd': lastSolveDay,
+          'skf': streakFixed,
           'gh': ghostStartDay,
           'cats': unlockedCats.toList(),
+          'catReceipts': _announcedCats.toList(),
           'co': catOrigin,
           'bo': taughtBigO.toList(),
           'rot': rot,
@@ -928,6 +1123,9 @@ class Progress extends ChangeNotifier {
           'eo': earlyDeadline,
           'eod': earlyOfferDay,
           'eh': earlyHats,
+          'nrh': notebookRepeatHats,
+          'hsn': hatsShown,
+          'ghg': giftHatsGiven,
           'etd': earlyTodayDay,
           'ew': earlyWon,
           'ef': earlyFrom,
@@ -1017,10 +1215,14 @@ class Progress extends ChangeNotifier {
   /// Returns earned XP for this solve (first solve gives full XP).
   /// Also pays Miaudólares (see [coinsForSolve]) into [lastCoinsEarned].
   int recordSolve(String levelId, int levelXp, int stars,
-      {bool codeMode = false, bool boss = false, int mask = 0}) {
+      {bool codeMode = false,
+      bool boss = false,
+      int mask = 0,
+      bool notebook = false}) {
     final p = of(levelId);
     var earned = 0;
     lastChallengeBonus = 0;
+    lastNotebookReview = false;
     // Only campaign levels count toward the challenge purse; side tracks
     // are excluded from [challengeStars], so they would re-trigger it.
     if (mask & 4 != 0 && p.starMask & 4 == 0 && _countsForChallenge(levelId)) {
@@ -1035,6 +1237,13 @@ class Progress extends ChangeNotifier {
         coinsForSolve(firstSolve: !p.solved, stars: stars, boss: boss);
     if (p.solved && !_payReplay(DateTime.now())) lastCoinsEarned = 0;
     if (!p.solved) blitzMin++;
+    // Pulls are earned by new wins and by notebook wins that complete a
+    // review, never by replays.
+    var pulls = p.solved
+        ? 0
+        : levelId.startsWith('claw')
+            ? Claw.kLegendPulls
+            : Claw.kWinPulls;
     coins += lastCoinsEarned;
     if (earlyIsToday && !(earlyFromAt?.isAfter(DateTime.now()) ?? false)) {
       earlyWon = true;
@@ -1046,14 +1255,26 @@ class Progress extends ChangeNotifier {
     }
     if (stars > p.stars) p.stars = stars;
     _bumpDay(0);
-    if (p.failDay > 0 && p.reviewStage < 3) {
+    // A redo only counts when written from the notebook, with its hint cap.
+    final redo = p.starMask & kRedoBit != 0;
+    if (p.failDay > 0 &&
+        p.reviewStage < 3 &&
+        (notebook || !redo || p.reviewStage == 0)) {
       final today = _epochDay(DateTime.now());
       if (p.reviewStage == 0 || today >= p.reviewDue) {
         if (p.reviewStage >= 1) _bumpDay(3);
         p.reviewStage++;
-        p.reviewDue = today + (p.reviewStage == 1 ? 3 : 10);
+        if (notebook) {
+          pulls = math.max(pulls, Claw.kNotebookPulls);
+          // Spaced reviews only: failing on purpose and winning again
+          // the same day cannot farm caps.
+          lastNotebookReview = p.reviewStage >= 2;
+        }
+        p.reviewDue = today + (p.reviewStage == 1 || redo ? 3 : 10);
       }
     }
+    if (pulls > 0) claw.earn(pulls);
+    lastRedoScheduled = _scheduleRedo(p, _epochDay(DateTime.now()) + 1);
     streak++;
     _bumpDayStreak();
     _lastSolve = _SolveCtx(
@@ -1128,6 +1349,47 @@ class Progress extends ChangeNotifier {
 
   static int _epochDay(DateTime d) => d.millisecondsSinceEpoch ~/ 86400000;
 
+  static const _streakBadges = {
+    'g_inc': 3,
+    'g_inf': 7,
+    'g_streak14': 14,
+    'g_streak30': 30,
+  };
+
+  /// One-time fix for streaks inflated by the old max() cloud merge:
+  /// recount the streak from the daily log and drop streak badges whose
+  /// days in a row never happened.
+  void _repairStreakOnce() {
+    if (streakFixed) return;
+    streakFixed = true;
+    final keys = days.keys
+        .where((k) => (days[k]?.isNotEmpty ?? false) && days[k]![0] > 0)
+        .toList()
+      ..sort();
+    var best = 0, run = 0;
+    DateTime? prev;
+    for (final k in keys) {
+      final d = DateTime.parse('${k}T00:00:00Z');
+      run = prev != null && d.difference(prev).inDays == 1 ? run + 1 : 1;
+      prev = d;
+      best = math.max(best, run);
+      if (k == lastSolveDay) dayStreak = run;
+    }
+    final reached = math.max(best, dayStreak);
+    _streakBadges.forEach((id, need) {
+      if (need > reached) badges.remove(id);
+    });
+  }
+
+  /// The streak still alive today: 0 once a whole day went by unsolved.
+  int get liveDayStreak {
+    final now = DateTime.now();
+    return lastSolveDay == _dayKey(now) ||
+            lastSolveDay == _dayKey(now.subtract(const Duration(days: 1)))
+        ? dayStreak
+        : 0;
+  }
+
   /// A solve on a new day extends the daily streak if it continues
   /// yesterday's, otherwise it restarts at 1.
   void _bumpDayStreak() {
@@ -1144,7 +1406,10 @@ class Progress extends ChangeNotifier {
   /// Upsolving queue: attempted but never beaten.
   List<String> get pendingIds => [
         for (final e in levels.entries)
-          if (e.value.attempts > 0 && !e.value.solved) e.key,
+          if (!Halloween.isEventLevel(e.key) &&
+              e.value.attempts > 0 &&
+              !e.value.solved)
+            e.key,
       ];
 
   /// Call when a battle is lost: resets the win streak.
@@ -1179,8 +1444,13 @@ class Progress extends ChangeNotifier {
   static const kHatCoins = 5;
 
   /// Hats of each tier needed to make one of the next (feo, ultra HD,
-  /// plateado, de agua, el más feo): 10, 20, 40, 80 and 160 Gorritos Gatunos in total.
-  static const kHatTrade = [10, 2, 2, 2, 2];
+  /// plateado, de agua, el más feo, cuántico, cósmico): 5, 10, 20, 40, 80,
+  /// 160 and 320 Gorritos Gatunos in total.
+  static const kHatTrade = [5, 2, 2, 2, 2, 2, 2];
+
+  /// Prize for each top-tier hat (Gorrito Cósmico).
+  static const kHatPrizeCoins = 1000;
+  static const kHatPrizeCats = 5;
 
   /// Hats made by trading [kHatTrade] hats of the tier below: feo, ultra HD,
   /// plateado, de agua.
@@ -1198,6 +1468,24 @@ class Progress extends ChangeNotifier {
         (tier < kHatTrade.length ? kHatTrade[tier] * hatMade[tier] : 0);
   }
 
+  /// Giant prize for making a top-tier hat: [kHatPrizeCoins] and up to
+  /// [kHatPrizeCats] locked Gatoteca cats. Returns the new cats.
+  List<CatMeme> claimHatPrize() {
+    coins += kHatPrizeCoins;
+    final locked = [
+      for (final c in collectionCats)
+        if (!unlockedCats.contains(c.id) && c.trigger != CatTrigger.always) c
+    ]..shuffle(_rng);
+    final fresh = locked.take(kHatPrizeCats).toList();
+    unlockedCats.addAll(fresh.map((c) => c.id));
+    for (final c in fresh) {
+      _noteCatOrigin(c.id);
+    }
+    _save();
+    notifyListeners();
+    return fresh;
+  }
+
   /// Trade [kHatTrade] hats of [tier] for one of the next tier.
   bool tradeHats(int tier) {
     if (tier >= kHatTrade.length || hatsInHand(tier) < kHatTrade[tier]) {
@@ -1209,9 +1497,65 @@ class Progress extends ChangeNotifier {
     return true;
   }
 
-  /// Gorritos Gatunos earned (one per level at most).
+  int get notebookPrizes =>
+      levels.values.where((p) => _notebookCaps(p) > 0).length;
+
+  /// Caps for later notebook reviews of a level whose receipt is paid.
+  int notebookRepeatHats = 0;
+
+  int hatsShown = -1;
+
+  /// True when the last [recordSolve] completed a due notebook review.
+  bool lastNotebookReview = false;
+
   int get hats =>
-      levels.values.where((p) => p.starMask & 8 != 0).length + earlyHats;
+      levels.values.where((p) => p.starMask & 8 != 0).length +
+      levels.values.fold<int>(0, (total, p) => total + _notebookCaps(p)) +
+      earlyHats +
+      notebookRepeatHats +
+      giftHatsGiven * kGiftHats +
+      (huntPrizeClaimed ? kHuntHats : 0) +
+      (goldenPrizeClaimed ? kGoldenPrizeHats : 0);
+
+  void _ensureHatsBase() {
+    if (hatsShown < 0) hatsShown = hats - notebookRepeatHats;
+  }
+
+  /// Caps earned since the last hat celebration; marks them shown.
+  /// Data from before [hatsShown] existed only owes the notebook review caps.
+  int takeUnshownHats() {
+    _ensureHatsBase();
+    final n = hats - hatsShown;
+    if (n <= 0) return 0;
+    hatsShown = hats;
+    _save();
+    notifyListeners();
+    return n;
+  }
+
+  /// Marks only the [n] caps a celebration just showed; older pending ones stay.
+  void markHatsShown(int n) {
+    _ensureHatsBase();
+    final v = math.min(hats, hatsShown + n);
+    if (v == hatsShown) return;
+    hatsShown = v;
+    _save();
+  }
+
+  /// One-time gift: each of the next [kGiftHatRounds] new levels won pays
+  /// [kGiftHats] Gorritos Gatunos.
+  static const kGiftHats = 10;
+  static const kGiftHatRounds = 2;
+  int giftHatsGiven = 0;
+
+  /// Call on a level's first win; true when it paid the gift.
+  bool claimNewLevelGift() {
+    if (giftHatsGiven >= kGiftHatRounds) return false;
+    giftHatsGiven++;
+    _save();
+    notifyListeners();
+    return true;
+  }
 
   /// Early-bird prize: on some days the map promises a prize for coming
   /// back tomorrow before 15:30. [earlyDeadline] is that
@@ -1408,15 +1752,122 @@ class Progress extends ChangeNotifier {
     return prize;
   }
 
-  /// Gives the Gorrito Gatuno of [levelId] once; false if already owned.
-  bool awardHat(String levelId) {
+  /// A level won after hint [kRedoHint] (the code itself) comes back to
+  /// the error notebook to be written from scratch: tomorrow, then 3 days
+  /// later. [kRedoBit] marks it so it is scheduled only once.
+  static const kRedoHint = 4;
+  static const kRedoBit = 128;
+
+  /// Whether [levelId] still has to be rewritten from scratch.
+  bool redoPending(String levelId) {
     final p = of(levelId);
-    if (p.starMask & 8 != 0) return false;
-    p.starMask |= 8;
-    coins += kHatCoins;
+    return p.starMask & kRedoBit != 0 &&
+        p.reviewStage >= 1 &&
+        p.reviewStage < 3;
+  }
+
+  /// Whether the last [recordSolve] sent the level to be redone.
+  bool lastRedoScheduled = false;
+
+  bool _scheduleRedo(LevelProgress p, int due) {
+    if (!p.solved || p.hintsBought < kRedoHint) return false;
+    if (p.starMask & kRedoBit != 0) return false;
+    p.starMask |= kRedoBit;
+    // A level already climbing the notebook ladder keeps its date.
+    if (p.failDay > 0 && p.reviewStage < 3) return true;
+    p.failDay = due - 1;
+    p.reviewStage = 1;
+    p.reviewDue = due;
+    return true;
+  }
+
+  /// Levels copied from hints before this rule existed: three per day
+  /// from tomorrow, so the notebook does not fill up at once.
+  int scheduleOldRedos() {
+    final first = _epochDay(DateTime.now()) + 1;
+    var n = 0;
+    for (final e in levels.entries) {
+      if (Halloween.isEventLevel(e.key)) continue;
+      if (_scheduleRedo(e.value, first + n ~/ 3)) n++;
+    }
+    if (n > 0) {
+      _save();
+      notifyListeners();
+    }
+    return n;
+  }
+
+  /// Receipt for the extra caps, separate from a level's normal cap.
+  static const kNotebookHatBit = 16;
+  static const _notebookTopUpBit = 32;
+  static const _notebookPartialBit = 64;
+  static const kNotebookPartialHats = 3;
+  static const kNotebookBonusHats = 5;
+
+  static int _notebookCaps(LevelProgress p) =>
+      p.starMask & _notebookTopUpBit != 0
+          ? kNotebookBonusHats
+          : p.starMask & _notebookPartialBit != 0
+              ? kNotebookPartialHats
+              : p.starMask & kNotebookHatBit != 0
+                  ? 1
+                  : 0;
+
+  static bool _needsNotebookTopUp(LevelProgress p) =>
+      p.starMask & kNotebookHatBit != 0 && p.starMask & _notebookTopUpBit == 0;
+
+  /// Older receipts paid one extra cap. Complete them once on the map.
+  int claimNotebookTopUp() {
+    var n = 0;
+    for (final p in levels.values) {
+      if (!_needsNotebookTopUp(p)) continue;
+      n += kNotebookBonusHats - _notebookCaps(p);
+      p.starMask |= _notebookTopUpBit;
+    }
+    if (n > 0) {
+      coins += kHatCoins * n;
+      _save();
+      notifyListeners();
+    }
+    return n;
+  }
+
+  /// Returns only the newly earned caps, never paying a receipt twice.
+  ({int regular, int notebook}) awardWinHats(
+    String levelId, {
+    required bool firstBattle,
+    required int stars,
+    required bool notebook,
+    required bool? quizCorrect,
+  }) {
+    if (!firstBattle) return (regular: 0, notebook: 0);
+    final p = of(levelId);
+    final regular = stars == 3 && p.starMask & 8 == 0 ? 1 : 0;
+    final target = !notebook
+        ? 0
+        : switch (quizCorrect) {
+            true => kNotebookBonusHats,
+            false => kNotebookPartialHats,
+            null => stars == 3 ? kNotebookBonusHats : 0,
+          };
+    // The receipt pays once per level; each later review that was due pays
+    // again, so a level that comes back is still worth winning.
+    final repeat = lastNotebookReview && _notebookCaps(p) > 0;
+    lastNotebookReview = false;
+    final extra = repeat ? target : math.max(0, target - _notebookCaps(p));
+    if (regular + extra == 0) return (regular: 0, notebook: 0);
+    if (regular > 0) p.starMask |= 8;
+    if (repeat) {
+      notebookRepeatHats += extra;
+    } else if (extra > 0) {
+      p.starMask |= target == kNotebookBonusHats
+          ? kNotebookHatBit | _notebookTopUpBit
+          : _notebookPartialBit;
+    }
+    coins += kHatCoins * (regular + extra);
     _save();
     notifyListeners();
-    return true;
+    return (regular: regular, notebook: extra);
   }
 
   /// Coin cats are granted as soon as the purse is big enough, from any
@@ -1431,6 +1882,9 @@ class Progress extends ChangeNotifier {
     ];
     if (fresh.isEmpty) return fresh;
     unlockedCats.addAll(fresh.map((c) => c.id));
+    for (final c in fresh) {
+      _noteCatOrigin(c.id);
+    }
     _save();
     notifyListeners();
     return fresh;
@@ -1447,6 +1901,7 @@ class Progress extends ChangeNotifier {
     CatTrigger.allStarsW1,
     CatTrigger.rankGold,
     CatTrigger.rankIoi,
+    CatTrigger.christmasN,
   };
 
   List<CatMeme> checkCatUnlocks({bool milestonesOnly = false}) {
@@ -1470,11 +1925,7 @@ class Progress extends ChangeNotifier {
       return promised;
     }
     final fresh = <CatMeme>[];
-    int rank(CatMeme c) => c.trigger == CatTrigger.halloweenN
-        ? 0
-        : _momentTriggers.contains(c.trigger)
-            ? 1
-            : 2;
+    int rank(CatMeme c) => _momentTriggers.contains(c.trigger) ? 1 : 2;
     final eligible = [
       for (final c in kCats)
         if (!unlockedCats.contains(c.id) &&
@@ -1482,19 +1933,14 @@ class Progress extends ChangeNotifier {
             _catMet(c.trigger, c.need))
           c
     ];
-    // Event and "this win" cats first: they can't wait for a later draw
-    // (the event ends; the win context is cleared below).
+    // Prioritize this win's cats before its context is cleared below.
     final order = {for (var i = 0; i < kCats.length; i++) kCats[i].id: i};
     eligible.sort((a, b) {
       final r = rank(a) - rank(b);
       return r != 0 ? r : order[a.id]! - order[b.id]!;
     });
-    // Event cats unlocked by the same win all come together (e.g. the
-    // two Halloween cats for 5 event levels).
     if (eligible.isNotEmpty) {
-      fresh.addAll(rank(eligible.first) == 0
-          ? eligible.where((c) => rank(c) == 0)
-          : [eligible.first]);
+      fresh.add(eligible.first);
     }
     if (fresh.isNotEmpty) {
       final give = rank(fresh.first) < 2 ||
@@ -1581,8 +2027,10 @@ class Progress extends ChangeNotifier {
       case CatTrigger.earlyBird:
         return false;
       case CatTrigger.halloweenN:
-        return levels.entries
-                .where((e) => e.key.startsWith('hw') && e.value.solved)
+        return false;
+      case CatTrigger.christmasN:
+        return kChristmasLevels
+                .where((lv) => levels[lv.id]?.solved == true)
                 .length >=
             need;
     }
@@ -1599,7 +2047,15 @@ class Progress extends ChangeNotifier {
     final p = of(levelId);
     final today = _epochDay(DateTime.now());
     p.failDay = today;
-    if (p.reviewStage == 0) p.reviewDue = today;
+    p.failAt = DateTime.now().millisecondsSinceEpoch;
+    // A fail is due again now, even on a level climbing or done with its
+    // reviews; a review already due today (e.g. the Bonus) keeps its rung.
+    final dueReview =
+        p.reviewStage >= 1 && p.reviewStage < 3 && today >= p.reviewDue;
+    if (!dueReview) {
+      p.reviewStage = 0;
+      p.reviewDue = today;
+    }
     _bumpDay(1);
     _save();
     notifyListeners();
@@ -1635,7 +2091,8 @@ class Progress extends ChangeNotifier {
     final today = _epochDay(DateTime.now());
     return [
       for (final e in levels.entries)
-        if (e.value.failDay > 0 &&
+        if (!Halloween.isEventLevel(e.key) &&
+            e.value.failDay > 0 &&
             e.value.reviewStage < 3 &&
             (e.value.reviewStage == 0 || today >= e.value.reviewDue))
           e.key,
@@ -1647,7 +2104,8 @@ class Progress extends ChangeNotifier {
     final today = _epochDay(DateTime.now());
     return [
       for (final e in levels.entries)
-        if (e.value.failDay > 0 &&
+        if (!Halloween.isEventLevel(e.key) &&
+            e.value.failDay > 0 &&
             e.value.reviewStage >= 1 &&
             e.value.reviewStage < 3 &&
             today < e.value.reviewDue)
@@ -1665,7 +2123,8 @@ class Progress extends ChangeNotifier {
     var bestDue = 1 << 30;
     for (final e in levels.entries) {
       final p = e.value;
-      if (p.failDay > 0 &&
+      if (!Halloween.isEventLevel(e.key) &&
+          p.failDay > 0 &&
           p.reviewStage >= 1 &&
           p.reviewStage < 3 &&
           today >= p.reviewDue &&
@@ -1680,7 +2139,10 @@ class Progress extends ChangeNotifier {
   /// Fresh fails: in the notebook, not yet beaten.
   List<String> get unsolvedFails => [
         for (final e in levels.entries)
-          if (e.value.failDay > 0 && e.value.reviewStage == 0) e.key,
+          if (!Halloween.isEventLevel(e.key) &&
+              e.value.failDay > 0 &&
+              e.value.reviewStage == 0)
+            e.key,
       ];
 
   /// Winning a Bonus pays a golden card of a cat not yet gilded.
@@ -1788,7 +2250,11 @@ class Progress extends ChangeNotifier {
     xp = 0;
     coins = kStartCoins;
     streak = 0;
+    dayStreak = 0;
+    lastSolveDay = '';
+    streakFixed = false;
     unlockedCats.clear();
+    _announcedCats.clear();
     catOrigin.clear();
     taughtBigO.clear();
     levels.clear();
@@ -1800,12 +2266,19 @@ class Progress extends ChangeNotifier {
     equippedBadge = '';
     hatMade = List.filled(kHatTrade.length, 0);
     bonusDay = 0;
+    mathGym.removeWhere((key, _) =>
+        key.startsWith('xmas26_') ||
+        key.startsWith('claw_') ||
+        key == 'golden15_prize');
     contestIds = const [];
     contestEndMs = 0;
     earlyDeadline = earlyOfferDay = earlyHats = earlyTodayDay = 0;
+    notebookRepeatHats = 0;
+    hatsShown = -1;
     earlyLastPrize = '';
     earlyWon = false;
     earlyFrom = earlyAdminDl = earlyClaimed = earlyDone = 0;
+    giftHatsGiven = 0;
     final prefs = await SharedPreferences.getInstance();
     if (active != null) {
       await prefs.remove(_keyFor(active!.id));

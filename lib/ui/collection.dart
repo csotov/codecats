@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'sound_panel.dart';
 
 import '../data/cats.dart';
+import '../data/halloween.dart';
 import '../data/worlds.dart';
 import '../models.dart';
 import '../l10n.dart';
@@ -13,6 +14,7 @@ import '../services/sfx.dart';
 import 'keyboard_scroll.dart';
 import 'level_intro.dart';
 import 'meme_player.dart';
+import 'christmas_hunt.dart';
 import 'theme.dart';
 
 /// Why the player got [cat], e.g. "3 estrellas en el nivel 1 de La
@@ -39,6 +41,7 @@ Level? catTargetLevel(CatMeme cat) {
   final p = Progress.instance;
   final o = p.catOrigin[cat.id]?.split('|');
   if (p.unlockedCats.contains(cat.id) && o != null && o[0].isNotEmpty) {
+    if (Halloween.isEventLevel(o[0])) return null;
     final lv = levelById(o[0]);
     if (lv != null) return lv;
   }
@@ -55,6 +58,7 @@ Level? catTargetLevel(CatMeme cat) {
     case CatTrigger.always:
     case CatTrigger.coinsN:
     case CatTrigger.halloweenN:
+    case CatTrigger.christmasN:
     case CatTrigger.earlyBird:
     case CatTrigger.fail:
       return null;
@@ -200,42 +204,48 @@ class _CollectionScreenState extends State<CollectionScreen> {
     final p = Progress.instance;
     return AnimatedBuilder(
       animation: p,
-      builder: (context, _) => Scaffold(
-        appBar: AppBar(
-          title: Text(l.t('collection'),
-              style: const TextStyle(fontWeight: FontWeight.w800)),
-          actions: [
-            const MusicButton(),
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 14),
-                child: Text('${p.unlockedCats.length}/${kCats.length}',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w800, color: AppTheme.accent2)),
+      builder: (context, _) {
+        final cats = p.collectionCats.toList();
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(l.t('collection'),
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            actions: [
+              const HiddenChristmasFind(ChristmasFind.collection),
+              const MusicButton(),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 14),
+                  child: Text(
+                      '${cats.where((c) => p.unlockedCats.contains(c.id)).length}/${cats.length}',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.accent2)),
+                ),
               ),
-            ),
-          ],
-        ),
-        body: KeyboardScroll(
-          controller: _scroll,
-          child: GridView.builder(
-            controller: _scroll,
-            padding: const EdgeInsets.all(14),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 170,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.64,
-            ),
-            itemCount: kCats.length,
-            itemBuilder: (context, i) {
-              final cat = kCats[i];
-              final owned = p.unlockedCats.contains(cat.id);
-              return _catCard(context, l, cat, owned);
-            },
+            ],
           ),
-        ),
-      ),
+          body: KeyboardScroll(
+            controller: _scroll,
+            child: GridView.builder(
+              controller: _scroll,
+              padding: const EdgeInsets.all(14),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 170,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 0.64,
+              ),
+              itemCount: cats.length,
+              itemBuilder: (context, i) {
+                final cat = cats[i];
+                final owned = p.unlockedCats.contains(cat.id);
+                return _catCard(context, l, cat, owned);
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 

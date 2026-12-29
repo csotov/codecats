@@ -1,0 +1,11 @@
+Imagina un montón de atún: cuarenta y ocho latas para un grupo de michis, y treinta y seis platos para otro.
+Querés repartir todo en porciones iguales, lo más grandes posible. ¿De cuánto es cada porción?
+Mirá: doce entra exacto en los dos. Cuarenta y ocho es doce por cuatro, y treinta y seis es doce por tres. Nada más grande entra en los dos.
+¿Cómo encontrarlo sin probar uno por uno? Hay un truco de hace dos mil trescientos años.
+Tomás el par cuarenta y ocho y treinta y seis. Cuarenta y ocho entre treinta y seis da uno, y sobran doce. Ahora jugás con treinta y seis y doce. Treinta y seis entre doce da tres, y sobra cero. Cuando sobra cero, el número que queda es la respuesta: doce.
+Es el algoritmo de Euclides. Cada vez dividís y te quedás con el resto. Y funciona siempre, con cualquier par de números.
+¿Por qué funciona? Mirá: lo que divide a los dos números también divide al resto. Si un número entra en cuarenta y ocho y en treinta y seis, también entra en doce. Por eso la respuesta se conserva en cada paso, hasta que queda un número y un cero.
+En código, la versión recursiva es preciosa: si b es cero, devolvés a. Si no, llamás con b y con a módulo b. Cuarenta y ocho y treinta y seis llaman a treinta y seis y doce, que llaman a doce y cero, y ahí está el doce.
+¿Y qué tan rápido es? Probar todos los divisores de cuarenta y ocho son cuarenta y ocho pruebas. Euclides lo resolvió en tres pasos. Con números de un millón, probar todo tardaría una eternidad. Euclides, unas pocas docenas de pasos.
+También podés hacerlo con un bucle: mientras b no sea cero, guardás b, b pasa a ser a módulo b, y a toma el valor guardado. Mismo truco, otra forma.
+Ahora te toca a vos. Repartí el atún en partes iguales.

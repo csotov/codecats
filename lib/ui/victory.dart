@@ -22,16 +22,24 @@ class VictoryOverlay extends StatefulWidget {
     required this.hasNext,
     required this.onNext,
     this.coinsEarned = 0,
+    this.hats,
+    this.hatsNote,
     this.cat,
     this.report,
     this.complexity,
+    this.eventReward,
   });
 
   final int stars; // 1..3
   final int xpEarned;
   final int coinsEarned;
+
+  /// Caps earned by this win; null hides the row. At 0, [hatsNote] says why.
+  final int? hats;
+  final String? hatsNote;
   final bool hasNext;
   final VoidCallback onNext;
+  final Widget? eventReward;
 
   /// Optional cat-meme clip shown in a circular sticker on the card.
   final CatMeme? cat;
@@ -49,7 +57,10 @@ class VictoryOverlay extends StatefulWidget {
     required bool hasNext,
     required VoidCallback onNext,
     int coinsEarned = 0,
+    int? hats,
+    String? hatsNote,
     CatMeme? cat,
+    Widget? eventReward,
     JudgeReport? report,
     ({String notation, String es, String en})? complexity,
   }) {
@@ -57,7 +68,7 @@ class VictoryOverlay extends StatefulWidget {
       context: context,
       barrierDismissible: false,
       barrierLabel: 'victory',
-      barrierColor: Colors.black.withOpacity(0.72),
+      barrierColor: Colors.black.withValues(alpha: 0.72),
       transitionDuration: Duration.zero,
       pageBuilder: (_, __, ___) => VictoryOverlay(
         stars: stars,
@@ -65,7 +76,10 @@ class VictoryOverlay extends StatefulWidget {
         hasNext: hasNext,
         onNext: onNext,
         coinsEarned: coinsEarned,
+        hats: hats,
+        hatsNote: hatsNote,
         cat: cat,
+        eventReward: eventReward,
         report: report,
         complexity: complexity,
       ),
@@ -132,8 +146,8 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                               Border.all(color: AppTheme.accent2, width: 1.4),
                           boxShadow: [
                             BoxShadow(
-                              color:
-                                  AppTheme.accent2.withOpacity(0.25 * _c.value),
+                              color: AppTheme.accent2
+                                  .withValues(alpha: 0.25 * _c.value),
                               blurRadius: 40,
                               spreadRadius: 6,
                             ),
@@ -169,6 +183,7 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                               ],
                             ),
                             const SizedBox(height: 16),
+                            if (widget.eventReward != null) widget.eventReward!,
                             Opacity(
                               opacity: _curved(0.5, 0.75),
                               child: Text(
@@ -205,6 +220,35 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                                   ),
                                 ),
                               ),
+                            if (widget.hats != null)
+                              Opacity(
+                                opacity: _curved(0.55, 0.8),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        '+${widget.hats} 🧢 ${l.pick(widget.hats == 1 ? 'gorrito' : 'gorritos', widget.hats == 1 ? 'cap' : 'caps')}',
+                                        key: const ValueKey('victory-hats'),
+                                        style: TextStyle(
+                                            fontSize: 18,
+                                            fontWeight: FontWeight.w800,
+                                            color: widget.hats! > 0
+                                                ? const Color(0xFFFFD86B)
+                                                : AppTheme.textLo),
+                                      ),
+                                      if (widget.hats == 0 &&
+                                          widget.hatsNote != null)
+                                        Text(widget.hatsNote!,
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                                fontSize: 12,
+                                                color: AppTheme.textLo)),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             if (widget.report != null)
                               Opacity(
                                 opacity: _curved(0.55, 0.8),
@@ -230,7 +274,16 @@ class _VictoryOverlayState extends State<VictoryOverlay>
                                         ? 'tip_next_level'
                                         : 'tip_back_map'),
                                     child: FilledButton.icon(
-                                      onPressed: () {
+                                      onPressed: () async {
+                                        if (widget.hasNext &&
+                                            !await showCatNotices(context)) {
+                                          return;
+                                        }
+                                        if (!context.mounted ||
+                                            ModalRoute.isCurrentOf(context) !=
+                                                true) {
+                                          return;
+                                        }
                                         Navigator.pop(context);
                                         if (widget.hasNext) {
                                           widget.onNext();
@@ -381,9 +434,9 @@ class _VictoryOverlayState extends State<VictoryOverlay>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: AppTheme.accent.withOpacity(0.12),
+          color: AppTheme.accent.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.accent.withOpacity(0.45)),
+          border: Border.all(color: AppTheme.accent.withValues(alpha: 0.45)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -468,7 +521,8 @@ class _ConfettiPainter extends CustomPainter {
           p.x * size.width + math.sin(pt * 6 + p.spin) * 18 + p.drift * dy;
       final opacity = (1.0 - pt).clamp(0.0, 1.0);
       if (opacity <= 0.02) continue;
-      final paint = Paint()..color = Color(p.color).withOpacity(opacity * 0.9);
+      final paint = Paint()
+        ..color = Color(p.color).withValues(alpha: opacity * 0.9);
       canvas.save();
       canvas.translate(dx, dy - 20);
       canvas.rotate(p.spin + pt * 5);

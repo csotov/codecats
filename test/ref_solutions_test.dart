@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:codecats/data/grader_specs.dart';
+import 'package:codecats/data/christmas.dart';
 import 'package:codecats/data/halloween.dart';
 import 'package:codecats/data/ref_solutions.dart';
 import 'package:codecats/data/worlds.dart';
@@ -48,7 +49,8 @@ void main() {
   test('reference solutions pass every test (g++)', () async {
     if (Process.runSync('which', ['g++']).exitCode != 0) return;
     final levels = {
-      for (final l in [...allLevels, ...kHalloweenLevels]) l.id: l,
+      for (final l in [...allLevels, ...kChristmasLevels, ...kHalloweenLevels])
+        l.id: l,
     };
     final dir = Directory.systemTemp.createTempSync('ref');
     for (final id in kRefSolutions.keys) {

@@ -10,6 +10,7 @@ import '../services/progress.dart';
 import '../services/prefetch_io.dart'
     if (dart.library.js_interop) '../services/prefetch_web.dart';
 import '../services/sfx.dart';
+import 'santa_hat.dart';
 import 'theme.dart';
 
 /// Full-screen "brainrot burst": a cat-meme clip plays once with its
@@ -28,11 +29,15 @@ class MemeBurst {
       String? captionEn,
       Duration minDuration = const Duration(seconds: 2)}) {
     Progress.instance.markSeen(cat.id);
+    if (Progress.instance.needsCatNotice(cat.id)) {
+      return showCatNotices(context,
+          cats: [cat], captionEs: captionEs, captionEn: captionEn);
+    }
     Cloud.instance.log('meme_shown', data: {'cat': cat.id});
     return showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.55),
+      barrierColor: Colors.black.withValues(alpha: 0.55),
       builder: (_) => _BurstDialog(
           cat: cat,
           capEs: captionEs,
@@ -40,6 +45,58 @@ class MemeBurst {
           minDuration: minDuration),
     );
   }
+}
+
+/// A receipt is saved only after the player confirms this named card.
+/// Back, a reload, or an unsupported clip must not consume the notice.
+Future<bool> showCatNotices(BuildContext context,
+    {List<CatMeme>? cats, String? captionEs, String? captionEn}) async {
+  final p = Progress.instance, profile = p.active?.id;
+  final batch = (cats ?? p.pendingCatNotices)
+      .where((c) => p.needsCatNotice(c.id))
+      .toList();
+  final l = L.instance;
+  for (final (i, cat) in batch.indexed) {
+    if (!context.mounted ||
+        p.active?.id != profile ||
+        ModalRoute.isCurrentOf(context) == false) {
+      return false;
+    }
+    if (!p.needsCatNotice(cat.id)) continue;
+    Cloud.instance.log('meme_shown', data: {'cat': cat.id, 'new': true});
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text(
+            l.pick('¡Gato nuevo en tu Gatoteca!', 'New cat in your Cat-dex!')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          MemeTile(cat: cat, height: 136),
+          const SizedBox(height: 10),
+          Text(l.pick(cat.nameEs, cat.nameEn),
+              textAlign: TextAlign.center,
+              style: Theme.of(ctx).textTheme.titleLarge),
+          if (captionEs != null)
+            Text(l.pick(captionEs, captionEn ?? captionEs),
+                textAlign: TextAlign.center),
+          if (batch.length > 1) Text('${i + 1} / ${batch.length}'),
+        ]),
+        actions: [
+          FilledButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(i + 1 < batch.length
+                  ? l.pick('Siguiente gato', 'Next cat')
+                  : l.pick('¡Entendido!', 'Got it!'))),
+        ],
+      ),
+    );
+    if (confirmed != true || p.active?.id != profile) return false;
+    p.acknowledgeCat(cat.id);
+    Cloud.instance.log('cat_notice_confirmed', data: {'cat': cat.id});
+  }
+  return true;
 }
 
 class _BurstDialog extends StatefulWidget {
@@ -176,34 +233,38 @@ class _BurstDialogState extends State<_BurstDialog>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: side,
-                    height: side,
-                    decoration: BoxDecoration(
-                      color: AppTheme.bgAlt,
-                      borderRadius: BorderRadius.circular(22),
-                      border:
-                          Border.all(color: widget.cat.rarity.color, width: 3),
-                      boxShadow: [
-                        BoxShadow(
-                            color: widget.cat.rarity.color.withOpacity(0.5),
-                            blurRadius: 30,
-                            spreadRadius: 2),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: _ready && _vc != null
-                        ? FittedBox(
-                            fit: BoxFit.cover,
-                            child: SizedBox(
-                              width: _vc!.value.size.width,
-                              height: _vc!.value.size.height,
-                              child: VideoPlayer(_vc!),
-                            ),
-                          )
-                        : const Center(
-                            child: CircularProgressIndicator(strokeWidth: 2)),
-                  ),
+                  SantaHatOverlay(
+                      catId: widget.cat.id,
+                      child: Container(
+                        width: side,
+                        height: side,
+                        decoration: BoxDecoration(
+                          color: AppTheme.bgAlt,
+                          borderRadius: BorderRadius.circular(22),
+                          border: Border.all(
+                              color: widget.cat.rarity.color, width: 3),
+                          boxShadow: [
+                            BoxShadow(
+                                color: widget.cat.rarity.color
+                                    .withValues(alpha: 0.5),
+                                blurRadius: 30,
+                                spreadRadius: 2),
+                          ],
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: _ready && _vc != null
+                            ? FittedBox(
+                                fit: BoxFit.cover,
+                                child: SizedBox(
+                                  width: _vc!.value.size.width,
+                                  height: _vc!.value.size.height,
+                                  child: VideoPlayer(_vc!),
+                                ),
+                              )
+                            : const Center(
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2)),
+                      )),
                   const SizedBox(height: 14),
                   Container(
                     padding:
@@ -243,6 +304,7 @@ class MemeTile extends StatefulWidget {
 class _MemeTileState extends State<MemeTile> {
   VideoPlayerController? _vc;
   bool _ready = false;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -262,7 +324,9 @@ class _MemeTileState extends State<MemeTile> {
       Sfx.holdMusic();
       await c.play();
       if (mounted) setState(() => _ready = true);
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
   }
 
   bool _holding = false;
@@ -280,19 +344,23 @@ class _MemeTileState extends State<MemeTile> {
       return Container(
           height: widget.height,
           color: AppTheme.bgAlt,
-          child:
-              const Center(child: CircularProgressIndicator(strokeWidth: 2)));
+          child: Center(
+              child: _failed
+                  ? Icon(Icons.pets, color: widget.cat.rarity.color, size: 48)
+                  : const CircularProgressIndicator(strokeWidth: 2)));
     }
-    return SizedBox(
-      height: widget.height,
-      child: FittedBox(
-        fit: BoxFit.cover,
+    return SantaHatOverlay(
+        catId: widget.cat.id,
         child: SizedBox(
-          width: _vc!.value.size.width,
-          height: _vc!.value.size.height,
-          child: VideoPlayer(_vc!),
-        ),
-      ),
-    );
+          height: widget.height,
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: _vc!.value.size.width,
+              height: _vc!.value.size.height,
+              child: VideoPlayer(_vc!),
+            ),
+          ),
+        ));
   }
 }

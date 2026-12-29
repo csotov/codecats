@@ -71,6 +71,7 @@ enum CatTrigger {
   triesN, // [CatMeme.need] battles fought in total
   coinsN, // hold [CatMeme.need] Miaudólares at once
   halloweenN, // [CatMeme.need] Halloween event levels solved
+  christmasN, // [CatMeme.need] Christmas event levels solved
   earlyBird, // came back before the early-bird deadline (only way to get it)
 }
 
@@ -1008,6 +1009,56 @@ const kCats = <CatMeme>[
     need: 5,
     hintEs: 'Evento Halloween 🎃: gana 5 niveles del evento',
     hintEn: 'Halloween event 🎃: win 5 event levels',
+  ),
+  CatMeme(
+    id: 'xmas_gift',
+    nameEs: 'Gato Desenvuelve-Regalos',
+    nameEn: 'Present Unwrapper Cat',
+    rarity: CatRarity.raro,
+    trigger: CatTrigger.christmasN,
+    need: 1,
+    hintEs: 'Evento Navidad 🎄: gana 1 nivel del Taller',
+    hintEn: 'Christmas event 🎄: win 1 Workshop level',
+  ),
+  CatMeme(
+    id: 'xmas_santa_hat',
+    nameEs: 'Gato con Gorro de Papá Noel',
+    nameEn: 'Santa Hat Cat',
+    rarity: CatRarity.raro,
+    trigger: CatTrigger.christmasN,
+    need: 3,
+    hintEs: 'Evento Navidad 🎄: gana 3 niveles del Taller',
+    hintEn: 'Christmas event 🎄: win 3 Workshop levels',
+  ),
+  CatMeme(
+    id: 'xmas_hat_boxer',
+    nameEs: 'Gato Boxeador de Gorros',
+    nameEn: 'Hat Boxer Cat',
+    rarity: CatRarity.epico,
+    trigger: CatTrigger.christmasN,
+    need: 5,
+    hintEs: 'Evento Navidad 🎄: gana 5 niveles del Taller',
+    hintEn: 'Christmas event 🎄: win 5 Workshop levels',
+  ),
+  CatMeme(
+    id: 'xmas_climber',
+    nameEs: 'Gato Escalador de Árboles',
+    nameEn: 'Tree Climber Cat',
+    rarity: CatRarity.epico,
+    trigger: CatTrigger.christmasN,
+    need: 7,
+    hintEs: 'Evento Navidad 🎄: gana 7 niveles del Taller',
+    hintEn: 'Christmas event 🎄: win 7 Workshop levels',
+  ),
+  CatMeme(
+    id: 'xmas_tree_fall',
+    nameEs: 'Gato Derriba-Árboles',
+    nameEn: 'Tree Toppler Cat',
+    rarity: CatRarity.legendario,
+    trigger: CatTrigger.christmasN,
+    need: 10,
+    hintEs: 'Evento Navidad 🎄: gana 10 niveles del Taller',
+    hintEn: 'Christmas event 🎄: win 10 Workshop levels',
   ),
   CatMeme(
     id: 'early_bird',

@@ -123,8 +123,8 @@ class _BlocksEditorState extends State<BlocksEditor> {
         tooltip: l.t('tip_add_block'),
         label: Text('+ ${l.pick(def.labelEs, def.labelEn)}',
             style: const TextStyle(fontSize: 12)),
-        backgroundColor: color.withOpacity(0.12),
-        side: BorderSide(color: color.withOpacity(0.6)),
+        backgroundColor: color.withValues(alpha: 0.12),
+        side: BorderSide(color: color.withValues(alpha: 0.6)),
         onPressed: () {
           final node = BlockNode(def.id);
           for (final p in def.params) {
@@ -196,9 +196,9 @@ class _BlockCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withOpacity(0.45)),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
       ),
       padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
       child: Column(
@@ -348,7 +348,7 @@ class _InnerAddMenu extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: AppTheme.cardEdge.withOpacity(0.4),
+          color: AppTheme.cardEdge.withValues(alpha: 0.4),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text('+ ${l.t('add_block')}',

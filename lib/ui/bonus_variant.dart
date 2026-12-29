@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'sound_panel.dart';
 
-import '../data/cats.dart';
+import '../data/ref_solutions.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../services/cloud.dart';
@@ -60,26 +60,64 @@ List<int> _bodyLines(List<String> lines) => [
   return (o.$1, out.join('\n'));
 }
 
-/// The route for today's Bonus: a variant when there is saved winning code,
-/// otherwise the plain level.
-Route<void> bonusRoute(Level level) {
-  final code = Progress.instance.of(level.id).code;
-  final lines = code.split('\n');
-  final body = _bodyLines(lines);
-  final variants = <BonusVariant>[
-    if (mutateCode(code, math.Random(1)) != null) BonusVariant.findBug,
-    if (body.length >= 3) BonusVariant.reorder,
-    if (code.contains('cout') && level.samples.isNotEmpty) BonusVariant.predict,
+/// Lines the player puts in order: everything inside `main`, braces
+/// included, without the includes, blank lines and the final `return 0;`.
+List<int> reorderLines(List<String> lines) {
+  final m = lines.indexWhere((s) => s.contains('int main'));
+  final end =
+      m < 0 ? lines.length : lines.lastIndexWhere((s) => s.trim() == '}');
+  final body = [
+    for (var i = m + 1; i < (end > m ? end : lines.length); i++)
+      if (lines[i].trim().isNotEmpty &&
+          !lines[i].trim().startsWith('#') &&
+          !lines[i].contains('using namespace') &&
+          lines[i].trim() != 'return 0;' &&
+          !(i == m + 1 && lines[i].trim() == '{'))
+        i,
   ];
-  if (variants.isEmpty) {
+  if (body.length >= kReorderMin) return body;
+  // Short programs: order the whole file to get closer to kReorderMin.
+  return [
+    for (var i = 0; i < lines.length; i++)
+      if (lines[i].trim().isNotEmpty) i,
+  ];
+}
+
+/// Fewest and most lines mixed up in a golden Bonus.
+const kReorderMin = 8, kReorderMax = 10;
+
+/// Code for the reorder Bonus: the player's winning code when it has at
+/// least [kReorderMin] lines to order, else the longer of it and the
+/// level's solution.
+String reorderCode(String levelId, String own) {
+  final ref = refSolution(levelId) ?? '';
+  final a = reorderLines(own.split('\n')).length;
+  if (a >= kReorderMin) return own;
+  return reorderLines(ref.split('\n')).length > a ? ref : own;
+}
+
+/// Which [kReorderMax] consecutive lines of [body] get mixed up; the rest
+/// stay fixed in place.
+(int, int) reorderWindow(int n, math.Random rnd) {
+  if (n <= kReorderMax) return (0, n);
+  final start = rnd.nextInt(n - kReorderMax + 1);
+  return (start, start + kReorderMax);
+}
+
+/// The route for today's Bonus: always "order the code" (a level waiting to
+/// be rewritten from scratch opens the empty editor instead).
+Route<void> bonusRoute(Level level) {
+  final code =
+      reorderCode(level.id, Progress.instance.of(level.id).resumeCode().$1);
+  final redo = Progress.instance.redoPending(level.id);
+  if (redo || reorderLines(code.split('\n')).length < 3) {
     return MaterialPageRoute(
-      builder: (_) => LevelScreen(level: level, bonus: true),
+      builder: (_) => LevelScreen(level: level, bonus: true, notebook: true),
     );
   }
-  final v =
-      variants[Progress.instance.nextRot('bonus_variant', 3) % variants.length];
   return MaterialPageRoute(
-    builder: (_) => BonusVariantScreen(level: level, variant: v),
+    builder: (_) =>
+        BonusVariantScreen(level: level, variant: BonusVariant.reorder),
   );
 }
 
@@ -99,12 +137,17 @@ class BonusVariantScreen extends StatefulWidget {
 class _BonusVariantScreenState extends State<BonusVariantScreen> {
   final _rnd = math.Random();
   final _scroll = ScrollController();
-  late final String _code = Progress.instance.of(widget.level.id).code;
+  late final String _code = widget.variant == BonusVariant.reorder
+      ? reorderCode(widget.level.id,
+          Progress.instance.of(widget.level.id).resumeCode().$1)
+      : Progress.instance.of(widget.level.id).resumeCode().$1;
   late final List<String> _lines = _code.split('\n');
   // find the bug
   late final (int, String)? _bug = mutateCode(_code, _rnd);
   // reorder
-  late final List<int> _body = _bodyLines(_lines);
+  late final List<int> _all = reorderLines(_lines);
+  late final (int, int) _win10 = reorderWindow(_all.length, _rnd);
+  late final List<int> _body = _all.sublist(_win10.$1, _win10.$2);
   late List<int> _order = [..._body]..shuffle(_rnd);
   // predict
   final _answer = TextEditingController();
@@ -123,8 +166,8 @@ class _BonusVariantScreenState extends State<BonusVariantScreen> {
       if (!mounted) return;
       ProfessorDialog.show(context, [
         L.instance.pick(
-          '¡Nivel Bonus dorado! Hoy no lo resolvés de cero: es una variante con TU código ganador.',
-          'Golden Bonus level! Today you do not solve it from scratch: it is a variant with YOUR winning code.',
+          '¡Nivel Bonus dorado! Hoy no lo resolvés de cero: ordená las líneas mezcladas de la solución.',
+          'Golden Bonus level! Today you do not solve it from scratch: put the mixed-up lines of the solution in order.',
         ),
         _instructions(),
       ]);
@@ -146,8 +189,8 @@ class _BonusVariantScreenState extends State<BonusVariantScreen> {
           'A naughty cat changed ONE thing in your code. Tap the line with the bug.',
         ),
       BonusVariant.reorder => l.pick(
-          'Las líneas de tu solución se mezclaron. Ordenalas con las flechas.',
-          'The lines of your solution got mixed up. Put them in order with the arrows.',
+          'Se mezclaron ${_body.length} líneas de la solución. Ordenalas con las flechas; las del candado ya están en su lugar.',
+          '${_body.length} lines of the solution got mixed up. Put them in order with the arrows; the locked ones are already in place.',
         ),
       BonusVariant.predict => l.pick(
           'Sin ejecutar: ¿qué imprime tu programa con esta entrada?',
@@ -165,14 +208,16 @@ class _BonusVariantScreenState extends State<BonusVariantScreen> {
     // which would hide today's bonus.
     final eligible = p.bonusLevelId == widget.level.id;
     p.recordSolve(widget.level.id, widget.level.xp, lp.stars);
-    final card =
-        eligible ? p.awardGoldenCard([for (final c in kCats) c.id]) : null;
+    final card = eligible
+        ? p.awardGoldenCard([for (final c in p.collectionCats) c.id])
+        : null;
     Cloud.instance.log(
       'bonus_done',
       levelId: widget.level.id,
       data: {'card': card, 'variant': widget.variant.name, 'tries': _tries},
     );
     if (card != null && mounted) await GoldenCardDialog.show(context, card);
+    if (mounted) await claimGoldenPrize(context);
     if (mounted) Navigator.pop(context);
   }
 
@@ -236,8 +281,17 @@ class _BonusVariantScreenState extends State<BonusVariantScreen> {
   }
 
   Widget _reorder(L l) {
+    Widget fixed(int i) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            const Icon(Icons.lock_outline, size: 14, color: AppTheme.textLo),
+            const SizedBox(width: 6),
+            Expanded(child: _mono(_lines[i].trim(), color: AppTheme.textLo)),
+          ]),
+        );
     return Column(
       children: [
+        for (final i in _all.take(_win10.$1)) fixed(i),
         for (var k = 0; k < _order.length; k++)
           Row(
             children: [
@@ -266,6 +320,7 @@ class _BonusVariantScreenState extends State<BonusVariantScreen> {
               ),
             ],
           ),
+        for (final i in _all.skip(_win10.$2)) fixed(i),
         const SizedBox(height: 10),
         Align(
           alignment: Alignment.centerRight,

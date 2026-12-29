@@ -10,6 +10,9 @@ import '../services/progress.dart';
 import 'keyboard_scroll.dart';
 import 'theme.dart';
 import 'coin.dart';
+import 'hat_celebration.dart';
+import 'meme_player.dart';
+import 'christmas_hunt.dart';
 
 /// Round badge art: a gradient medal with big text, or a cat photo with
 /// its phrase on a banner on top.
@@ -166,8 +169,9 @@ class _BadgeShopScreenState extends State<BadgeShopScreen> {
                   child: Tooltip(
                       message: l.pick('Medallas de C++ que se ganan con metas',
                           'C++ medals earned with goals'),
-                      child: Text(
-                          '${l.pick('Logros', 'Goals')} ${kGoalBadges.where((b) => p.badges.contains(b.id)).length}/${kGoalBadges.length}'))),
+                      child: Text(bronzeOpen(p)
+                          ? '🥉 ${l.pick('Logros', 'Goals')} ${kBronzeBadges.where((b) => p.badges.contains(b.id)).length}/${kBronzeBadges.length}'
+                          : '${l.pick('Logros', 'Goals')} ${kGoalBadges.where((b) => p.badges.contains(b.id)).length}/${kGoalBadges.length}'))),
               Tab(
                   child: Tooltip(
                       message: l.pick(
@@ -179,7 +183,7 @@ class _BadgeShopScreenState extends State<BadgeShopScreen> {
           body: TabBarView(children: [
             _grid(_shopScroll, kShopBadges, p, l),
             if (catsTab) _catsGrid(p, l),
-            _grid(_goalScroll, kGoalBadges, p, l),
+            _goalsTab(p, l),
             _hatsTab(p, l),
           ]),
         ),
@@ -202,6 +206,47 @@ class _BadgeShopScreenState extends State<BadgeShopScreen> {
         itemCount: list.length,
         itemBuilder: (context, i) => _card(list[i], p, l),
       ),
+    );
+  }
+
+  static const _gridShape = SliverGridDelegateWithMaxCrossAxisExtent(
+    maxCrossAxisExtent: 190,
+    mainAxisSpacing: 12,
+    crossAxisSpacing: 12,
+    childAspectRatio: 0.68,
+  );
+
+  /// First album, then the bronze one (locked until the first is full).
+  Widget _goalsTab(Progress p, L l) {
+    final open = bronzeOpen(p);
+    final won = kGoalBadges.where((b) => p.badges.contains(b.id)).length;
+    SliverGrid grid(List<CatBadge> list) => SliverGrid(
+          gridDelegate: _gridShape,
+          delegate: SliverChildBuilderDelegate((c, i) => _card(list[i], p, l),
+              childCount: list.length),
+        );
+    Widget pad(Widget w) => SliverPadding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+        sliver: SliverToBoxAdapter(child: w));
+    return KeyboardScroll(
+      controller: _goalScroll,
+      child: CustomScrollView(controller: _goalScroll, slivers: [
+        if (open) ...[
+          pad(const _BronzeHeader(open: true)),
+          pad(const OldLevelsTip()),
+          SliverPadding(
+              padding: const EdgeInsets.all(14), sliver: grid(kBronzeBadges)),
+          pad(Text(
+              '🏅 ${l.pick('Primer álbum', 'First album')} $won/${kGoalBadges.length}',
+              style: const TextStyle(fontWeight: FontWeight.w800))),
+        ],
+        SliverPadding(
+            padding: const EdgeInsets.all(14), sliver: grid(kGoalBadges)),
+        if (!open) ...[
+          pad(_BronzeHeader(open: false, left: kGoalBadges.length - won)),
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
+        ],
+      ]),
     );
   }
 
@@ -274,6 +319,8 @@ class _BadgeShopScreenState extends State<BadgeShopScreen> {
     ['Gorrito plateado', 'Silver cap'],
     ['Gorrito de agua', 'Water cap'],
     ['El Gorrito Más Feo del Universo', 'The Ugliest Cap in the Universe'],
+    ['Gorrito Cuántico', 'Quantum Cap'],
+    ['Gorrito Cósmico del Rey Gato', 'Cosmic Cap of the Cat King'],
   ];
   static const _hatJokes = [
     ['3 estrellas en el primer combate.', '3 stars on the first battle.'],
@@ -297,7 +344,41 @@ class _BadgeShopScreenState extends State<BadgeShopScreen> {
       'Tejido por un gato a las 3 a.m. con los ojos cerrados. Hasta la mosca se fue a vivir ahí. Nivel máximo de fealdad: desbloqueado.',
       'Knitted by a cat at 3 a.m. with its eyes closed. Even the fly moved in. Max ugliness: unlocked.'
     ],
+    [
+      'Existe y no existe al mismo tiempo, como el gato de Schrödinger. Solo se ve cuando nadie lo mira.',
+      "It exists and doesn't at the same time, like Schrödinger's cat. Only visible when nobody looks."
+    ],
+    [
+      'Tejido con una galaxia entera. Solo lo usa el Rey de todos los gatos. Trae un premio gigante.',
+      'Knitted from a whole galaxy. Only the King of all cats wears it. Comes with a giant prize.'
+    ],
   ];
+
+  bool _trading = false;
+
+  Future<void> _trade(Progress p, L l, int t, String next) async {
+    if (_trading || !p.tradeHats(t)) return;
+    _trading = true;
+    final top = t + 1 == Progress.kHatTrade.length;
+    final cats = top ? p.claimHatPrize() : const <CatMeme>[];
+    await HatCelebration.show(context,
+        tier: t + 1,
+        title: '¡${next.toUpperCase()}!',
+        subtitle: top
+            ? l.pick(
+                '¡PREMIO GIGANTE! +${Progress.kHatPrizeCoins} Miaudólares y ${cats.length} gatos nuevos',
+                'GIANT PRIZE! +${Progress.kHatPrizeCoins} Miaudólares and ${cats.length} new cats')
+            : l.pick(_hatJokes[t + 1][0], _hatJokes[t + 1][1]));
+    if (top && mounted) {
+      await GoldBag.show(context, coins: Progress.kHatPrizeCoins);
+    }
+    for (var i = 0; i < cats.length && mounted; i++) {
+      await MemeBurst.show(context, cats[i],
+          captionEs: 'Premio gigante: gato ${i + 1} de ${cats.length}',
+          captionEn: 'Giant prize: cat ${i + 1} of ${cats.length}');
+    }
+    _trading = false;
+  }
 
   Widget _hatsTab(Progress p, L l) {
     return KeyboardScroll(
@@ -312,8 +393,11 @@ class _BadgeShopScreenState extends State<BadgeShopScreen> {
             style: const TextStyle(color: AppTheme.textLo),
           ),
           const SizedBox(height: 10),
+          const OldLevelsTip(),
+          const SizedBox(height: 10),
           for (var t = 0; t <= _hatTop(p); t++) _hatRow(t, p, l),
           if (_hatTop(p) < Progress.kHatTrade.length) _hatMystery(l),
+          const HiddenChristmasFind(ChristmasFind.hats),
         ],
       ),
     );
@@ -414,12 +498,7 @@ class _BadgeShopScreenState extends State<BadgeShopScreen> {
                     'Trade ${Progress.kHatTrade[t]} for a surprise'),
                 child: FilledButton(
                   onPressed: have >= Progress.kHatTrade[t]
-                      ? () {
-                          p.tradeHats(t);
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text(l.pick(
-                                  '¡Nuevo: $next! 🎉', 'New: $next! 🎉'))));
-                        }
+                      ? () => _trade(p, l, t, next)
                       : null,
                   child: Text('${Progress.kHatTrade[t]} → 1'),
                 ),
@@ -595,4 +674,59 @@ Future<void> showNewBadges(BuildContext context, List<CatBadge> fresh) async {
       ],
     ),
   );
+}
+
+/// Bronze album banner: locked (how many medals are left) or just opened.
+class _BronzeHeader extends StatelessWidget {
+  const _BronzeHeader({required this.open, this.left = 0});
+  final bool open;
+  final int left;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.instance;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(
+            colors: [Color(0xFFD08A4E), Color(0xFF5A3210)]),
+      ),
+      child: Row(children: [
+        Text(open ? '🥉' : '🔒', style: const TextStyle(fontSize: 34)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            open
+                ? l.pick(
+                    '¡Logros de bronce! Completaste los ${kGoalBadges.length} logros del primer álbum. Acá van ${kBronzeBadges.length} medallas nuevas.',
+                    'Bronze goals! You finished all ${kGoalBadges.length} first-album goals. Here are ${kBronzeBadges.length} new medals.')
+                : l.pick(
+                    'Logros de bronce: se abren cuando ganes los ${kGoalBadges.length} logros. Te faltan $left.',
+                    'Bronze goals: they open when you win all ${kGoalBadges.length} goals. $left to go.'),
+            style: const TextStyle(
+                fontWeight: FontWeight.w800, color: Colors.white),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Tells him old levels still pay Gorritos Gatunos.
+class OldLevelsTip extends StatelessWidget {
+  const OldLevelsTip({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.instance;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(
+          '${l.pick('💡 Te conviene repetir problemas antiguos. Si un nivel todavía no te dio su gorrito, ganalo con 3 estrellas en el primer combate.', '💡 Replaying old problems pays off. If a level has not given you its cap yet, win it with 3 stars on the first battle.')} ${l.notebookHatRule(Progress.kNotebookBonusHats)}',
+        ),
+      ),
+    );
+  }
 }

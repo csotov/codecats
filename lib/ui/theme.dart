@@ -17,7 +17,7 @@ class AppTheme {
 
   static ThemeData get theme => ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: bg,
+        scaffoldBackgroundColor: const Color(0xff102427),
         colorScheme: const ColorScheme.dark(
           primary: accent,
           secondary: accent2,
@@ -35,7 +35,8 @@ class AppTheme {
           ),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: bgAlt,
+          backgroundColor: Color(0xff173b39),
+          shape: Border(bottom: BorderSide(color: Color(0xff997c4f))),
           foregroundColor: textHi,
           elevation: 0,
           centerTitle: false,

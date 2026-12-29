@@ -5,16 +5,16 @@ import 'catalog.dart';
 import 'profe_talks.dart';
 import 'tracks_models.dart';
 
-/// Halloween lab: problems with partial scores (subtasks).
+/// Grader lab: problems with partial scores (subtasks).
 final List<Level> kLabLevels = [
   lvl(
     id: 'lb1',
     tEs: 'Bolsas de caramelos',
     tEn: 'Candy bags',
     sEs:
-        'La bruja guarda n caramelos en bolsas donde entran k. Ninguno puede quedar afuera.',
+        'Luna guarda n caramelos en bolsas donde entran k. Ninguno puede quedar afuera.',
     sEn:
-        'The witch stores n candies in bags that hold k each. None can be left out.',
+        'Luna stores n candies in bags that hold k each. None can be left out.',
     dEs:
         '¿Cuántas bolsas necesita como mínimo para guardar TODOS los caramelos?',
     dEn: 'What is the minimum number of bags to store ALL the candies?',
@@ -54,8 +54,8 @@ final List<Level> kLabLevels = [
   ),
   lvl(
     id: 'lb2',
-    tEs: 'El reloj embrujado',
-    tEn: 'The haunted clock',
+    tEs: 'El reloj de medianoche',
+    tEn: 'The midnight clock',
     sEs: 'Un reloj de 24 horas arrancó a medianoche y nunca se detuvo.',
     sEn: 'A 24-hour clock started at midnight and never stopped.',
     dEs:
@@ -640,8 +640,8 @@ final List<(int, int, Level)> kClosing = [
       tEs: 'Bolsas justas',
       tEn: 'Exact bags',
       sEs:
-          'La bruja guarda n caramelos en bolsas de k. Ninguno puede quedar afuera.',
-      sEn: 'The witch stores n candies in bags of k. None can be left out.',
+          'Luna guarda n caramelos en bolsas de k. Ninguno puede quedar afuera.',
+      sEn: 'Luna stores n candies in bags of k. None can be left out.',
       dEs:
           'Lee n y k. Imprimí cuántas bolsas necesita como mínimo. Esta vez usá un if: si sobra algo, una bolsa más.',
       dEn:
